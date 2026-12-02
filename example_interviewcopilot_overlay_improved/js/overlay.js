@@ -1,6 +1,13 @@
-import { answerFinished, isNoQuestion, requestAnswer, requestAnswerFor, sendAction } from "./answer.js";
+import {
+    answerFinished,
+    isNoQuestion,
+    requestAnswer,
+    requestAnswerFor,
+    sendAction,
+    syncAnswerMark,
+} from "./answer.js";
 import { connectSocket, sendJson } from "./socket.js";
-import { newestUtterances, releaseAnswerMark, state } from "./state.js";
+import { buildMergeRequest, newestUtterances, releaseAnswerMark, state } from "./state.js";
 
 const socketStatus = document.getElementById("socketStatus");
 const sttStatus = document.getElementById("sttStatus");
@@ -303,13 +310,7 @@ function requestMergeLatestWithPrevious() {
     if (!latest || !previous) {
         return;
     }
-    const mergedText = `${previous.text} ${latest.text}`.replace(/\s+/g, " ").trim();
-    sendJson({
-        type: "transcript.merge_previous",
-        utterance_id: latest.utterance_id,
-        previous_utterance_id: previous.utterance_id,
-        merged_text: mergedText,
-    });
+    sendJson(buildMergeRequest(latest, previous));
 }
 
 function handleEvent(event) {
@@ -372,6 +373,7 @@ function handleEvent(event) {
     }
 
     if (event.type.startsWith("action.")) {
+        syncAnswerMark(event);
         handleActionEvent(event);
     }
 }
@@ -520,6 +522,7 @@ function handleActionEvent(event) {
         answerFinished(event.action_id, "", true);
         setResponseText(activeResponseText || event.message || "Cancelled.");
         activeResponse.className = "active-response";
+        activeActionId = null;
         resumeAutoIfWaiting();
         return;
     }
@@ -641,9 +644,9 @@ document.getElementById("answerRecent").addEventListener("click", () => manual(r
 document.getElementById("quickAnswerRecent").addEventListener("click", () => manual(requestAnswer)({ quick: true }));
 autoToggle.addEventListener("click", toggleAuto);
 document.getElementById("clarifyRecent").addEventListener("click", () => (
-    requestLastN(1, "clarify", { response_mode: "quick" })
+    manual(requestLastN)(1, "clarify", { response_mode: "quick" })
 ));
-document.getElementById("askRecent").addEventListener("click", () => requestLastN(1, "ask_question"));
+document.getElementById("askRecent").addEventListener("click", () => manual(requestLastN)(1, "ask_question"));
 document.getElementById("mergeRecent").addEventListener("click", requestMergeLatestWithPrevious);
 
 document.getElementById("togglePassThrough").addEventListener("click", async () => {

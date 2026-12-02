@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import sqlite3
 import time
 from pathlib import Path
@@ -41,13 +40,6 @@ class Storage:
                 created_at REAL NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS hidden_context (
-                id TEXT PRIMARY KEY,
-                session_id TEXT NOT NULL,
-                text TEXT NOT NULL,
-                created_at REAL NOT NULL
-            );
-
             CREATE TABLE IF NOT EXISTS actions (
                 id TEXT PRIMARY KEY,
                 session_id TEXT NOT NULL,
@@ -74,7 +66,6 @@ class Storage:
                 previous_interview_context TEXT NOT NULL DEFAULT '',
                 additional_instructions TEXT NOT NULL DEFAULT '',
                 response_style TEXT NOT NULL DEFAULT 'Natural',
-                internal_candidate_profile TEXT NOT NULL DEFAULT '',
                 archived INTEGER NOT NULL DEFAULT 0,
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL
@@ -181,28 +172,6 @@ class Storage:
         )
         self.connection.commit()
         return cursor.rowcount > 0
-
-    def save_hidden_context(self, context_id: str, session_id: str, text: str) -> None:
-        self.connection.execute(
-            """
-            INSERT INTO hidden_context (id, session_id, text, created_at)
-            VALUES (?, ?, ?, ?)
-            """,
-            (context_id, session_id, text, time.time()),
-        )
-        self.connection.commit()
-
-    def recent_hidden_context(self, session_id: str, limit: int = 5) -> str:
-        rows = self.connection.execute(
-            """
-            SELECT text FROM hidden_context
-            WHERE session_id = ?
-            ORDER BY created_at DESC
-            LIMIT ?
-            """,
-            (session_id, limit),
-        ).fetchall()
-        return "\n".join(row["text"] for row in reversed(rows))
 
     def add_interview_note(self, profile_id: str, text: str, source: str = "manual") -> dict[str, Any]:
         import uuid
@@ -336,14 +305,6 @@ class Storage:
     def _normalize_export_text(text: str) -> str:
         return " ".join(str(text or "").split())
 
-    def dump_recent_state(self, session_id: str) -> dict[str, Any]:
-        return {
-            "session_id": session_id,
-            "utterances": self.recent_utterances(session_id, limit=20),
-            "hidden_context": self.recent_hidden_context(session_id, limit=5),
-            "completed_actions": self.recent_completed_actions(session_id, limit=5),
-        }
-
     def ensure_default_interview_profile(self) -> dict[str, Any]:
         profiles = self.list_interview_profiles(include_archived=True)
         if profiles:
@@ -368,7 +329,6 @@ class Storage:
                 "previous_interview_context": "",
                 "additional_instructions": "",
                 "response_style": "Natural",
-                "internal_candidate_profile": "",
                 "archived": 0,
             }
         )
@@ -440,17 +400,15 @@ class Storage:
         existing = self.get_interview_profile(profile_id)
         cleaned = self._clean_profile(data)
         created_at = existing["created_at"] if existing else now
-        if existing and "internal_candidate_profile" not in data:
-            cleaned["internal_candidate_profile"] = existing["internal_candidate_profile"]
         self.connection.execute(
             """
             INSERT INTO interview_profiles (
                 id, name, target_role, company_name, resume_text, job_description_text,
                 cover_letter_text, linkedin_text, company_info, recruiter_notes,
                 personal_notes, previous_interview_context, additional_instructions,
-                response_style, internal_candidate_profile, archived, created_at, updated_at
+                response_style, archived, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 name = excluded.name,
                 target_role = excluded.target_role,
@@ -465,7 +423,6 @@ class Storage:
                 previous_interview_context = excluded.previous_interview_context,
                 additional_instructions = excluded.additional_instructions,
                 response_style = excluded.response_style,
-                internal_candidate_profile = excluded.internal_candidate_profile,
                 archived = excluded.archived,
                 updated_at = excluded.updated_at
             """,
@@ -484,7 +441,6 @@ class Storage:
                 cleaned["previous_interview_context"],
                 cleaned["additional_instructions"],
                 cleaned["response_style"],
-                cleaned["internal_candidate_profile"],
                 int(cleaned["archived"]),
                 created_at,
                 now,
@@ -516,13 +472,6 @@ class Storage:
                 self.set_active_interview_profile(profiles[0]["id"])
         return saved
 
-    def update_internal_candidate_profile(self, profile_id: str, content: str) -> dict[str, Any] | None:
-        profile = self.get_interview_profile(profile_id)
-        if not profile:
-            return None
-        profile["internal_candidate_profile"] = content.strip()
-        return self.save_interview_profile(profile)
-
     def _clean_profile(self, data: dict[str, Any]) -> dict[str, Any]:
         allowed_styles = {"Natural", "Professional", "Concise", "Expanded"}
         style = str(data.get("response_style") or "Natural").strip()
@@ -548,7 +497,6 @@ class Storage:
             "previous_interview_context": str(data.get("previous_interview_context") or "").strip(),
             "additional_instructions": str(data.get("additional_instructions") or "").strip(),
             "response_style": style,
-            "internal_candidate_profile": str(data.get("internal_candidate_profile") or "").strip(),
             "archived": bool(data.get("archived", False)),
         }
 
@@ -556,7 +504,3 @@ class Storage:
         data = dict(row)
         data["archived"] = bool(data["archived"])
         return data
-
-
-def to_json(data: Any) -> str:
-    return json.dumps(data, ensure_ascii=True, separators=(",", ":"))

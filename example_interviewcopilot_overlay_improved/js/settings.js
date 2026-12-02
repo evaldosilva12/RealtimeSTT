@@ -175,6 +175,16 @@ function applyOverlayOpacity(value) {
 }
 
 export function renderProfiles(profiles, activeProfile, openaiSetup = "not_configured") {
+    // The server resends the profiles on every (re)connect of any window. When nothing changed there,
+    // keep what is being typed in the form (unsaved edits, or a new interview not saved yet).
+    const previous = state.activeProfile;
+    const unchanged = Boolean(
+        previous && activeProfile
+        && previous.id === activeProfile.id
+        && previous.updated_at === activeProfile.updated_at,
+    );
+    const keepForm = unchanged && (!readinessDirty.hidden || currentProfileId() !== activeProfile.id);
+
     state.profiles = profiles || [];
     state.activeProfile = activeProfile || null;
     state.openaiSetup = openaiSetup;
@@ -187,7 +197,9 @@ export function renderProfiles(profiles, activeProfile, openaiSetup = "not_confi
         profileSelect.appendChild(option);
     }
 
-    if (activeProfile) {
+    if (keepForm) {
+        profileSelect.value = activeProfile.id;
+    } else if (activeProfile) {
         profileSelect.value = activeProfile.id;
         renderProfile(activeProfile);
     } else {

@@ -58,7 +58,7 @@ class LLMService:
         max_tokens: int = 700,
     ) -> str:
         if not self.enabled or self._client is None:
-            raise LLMRequestError("GROQ_API_KEY is not configured. Add it to example_interviewcopilot_overlay/.env.")
+            raise LLMRequestError("GROQ_API_KEY is not configured. Add it to the .env file in the app folder.")
 
         return await self._stream_groq_client(
             self._client,
@@ -385,7 +385,7 @@ class LLMService:
         on_delta: DeltaCallback,
     ) -> str:
         if not self.enabled or self._client is None:
-            raise RuntimeError("GROQ_API_KEY is not configured. Create example_interviewcopilot_v2/.env.")
+            raise RuntimeError("GROQ_API_KEY is not configured. Add it to the .env file in the app folder.")
 
         messages = [
             {

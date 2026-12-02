@@ -14,7 +14,7 @@ This version keeps the Python STT/LLM backend and adds an Electron shell with:
 1. Install Node dependencies once:
 
 ```powershell
-cd C:\wamp64\www\RealtimeSTT\example_interviewcopilot_overlay
+cd C:\wamp64\www\RealtimeSTT\example_interviewcopilot_overlay_improved
 npm install
 ```
 
@@ -74,7 +74,7 @@ For backend-only debugging:
 ```powershell
 cd C:\wamp64\www\RealtimeSTT
 venv\Scripts\activate
-cd example_interviewcopilot_overlay
+cd example_interviewcopilot_overlay_improved
 $env:INTERVIEW_COPILOT_WS_PORT = "8015"
 python server.py
 ```
@@ -82,7 +82,7 @@ python server.py
 Then open either:
 
 ```text
-http://localhost/RealtimeSTT/example_interviewcopilot_overlay/
+http://localhost/RealtimeSTT/example_interviewcopilot_overlay_improved/
 ```
 
 or the Electron app with `npm start`.
@@ -109,7 +109,8 @@ and the task. Profile data is never truncated. The server log prints the first
 token time and cached tokens for each OpenAI answer.
 
 `compare_prompts.py` re-runs a fixed set of interview questions across models
-and prompt versions and writes `compare_results/`.
+and guardrails (the profile's own versus a fixed set) and writes
+`compare_results/`. Every config uses the same prompt layout.
 
 ## Live Interview Reliability
 

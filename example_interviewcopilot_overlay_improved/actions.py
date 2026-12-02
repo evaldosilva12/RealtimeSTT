@@ -37,8 +37,6 @@ ACTION_LABELS = {
     "screenshot_code_help": "Screenshot code help",
 }
 
-MAX_PROFILE_SECTION_CHARS = 1800
-UNTRUNCATED_PROFILE_FIELDS = {"resume_text"}
 RECENT_ACTION_MEMORY_LIMIT = 2
 QUICK_RECENT_ACTION_MEMORY_LIMIT = 1
 CONVERSATION_BEFORE_LINES = 6
@@ -47,6 +45,10 @@ QUICK_RESPONSE_MAX_TOKENS = 380
 DEFAULT_RESPONSE_MAX_TOKENS = 450
 NO_QUESTION_MARKER = "(No question yet."
 WARM_INTERVAL_SECONDS = 240
+
+
+class ActionStopped(Exception):
+    """Raised inside a delta callback so the LLM worker thread stops reading its stream."""
 
 
 class ActionService:
@@ -60,6 +62,7 @@ class ActionService:
         self.llm = llm
         self.emit = emit
         self.running: dict[str, asyncio.Task[Any]] = {}
+        self._stopped: set[str] = set()
         self._last_warm: dict[str, float] = {}
         self._background: set[asyncio.Task[Any]] = set()
 
@@ -69,7 +72,12 @@ class ActionService:
 
         task = asyncio.create_task(self._run_action(session_id, action_id, action_type, payload))
         self.running[action_id] = task
-        task.add_done_callback(lambda _: self.running.pop(action_id, None))
+
+        def finished(_: asyncio.Task[Any]) -> None:
+            self.running.pop(action_id, None)
+            self._stopped.discard(action_id)
+
+        task.add_done_callback(finished)
 
     @staticmethod
     def _warm_key(model: str, system_text: str) -> str:
@@ -102,9 +110,15 @@ class ActionService:
             self._last_warm.pop(key, None)
             logging.warning("Cache warm-up failed: %s", exc)
 
+    def _ensure_live(self, action_id: str) -> None:
+        """Cancelling the task does not stop the worker thread, so the next delta stops it here."""
+        if action_id in self._stopped or action_id not in self.running:
+            raise ActionStopped(action_id)
+
     async def cancel(self, action_id: str) -> None:
         task = self.running.get(action_id)
         if task:
+            self._stopped.add(action_id)
             task.cancel()
             await self.emit({"type": "action.cancelled", "action_id": action_id, "message": "Action cancelled."})
 
@@ -144,6 +158,7 @@ class ActionService:
                     "label": ACTION_LABELS.get(action_type, action_type),
                     "response_mode": response_mode,
                     "auto": bool(payload.get("auto")),
+                    "answered_up_to": payload.get("answered_up_to"),
                 }
             )
 
@@ -151,6 +166,7 @@ class ActionService:
 
             async def on_delta(delta: str) -> None:
                 nonlocal first_delta_seen
+                self._ensure_live(action_id)
                 first_delta_seen = True
                 await self.emit({"type": "action.delta", "action_id": action_id, "delta": delta})
 
@@ -544,44 +560,6 @@ class ActionService:
             )
         return answers[-limit:]
 
-    def _format_profile_context(
-        self,
-        profile: dict[str, Any],
-        labels: list[tuple[str, str]] | None = None,
-    ) -> str:
-        if labels is None:
-            labels = [
-                ("Interview name", "name"),
-                ("Target role", "target_role"),
-                ("Company", "company_name"),
-                ("Resume", "resume_text"),
-                ("Job description", "job_description_text"),
-                ("Cover letter", "cover_letter_text"),
-                ("LinkedIn/profile", "linkedin_text"),
-                ("Company information", "company_info"),
-                ("Recruiter notes", "recruiter_notes"),
-                ("Personal notes", "personal_notes"),
-                ("Previous interview context", "previous_interview_context"),
-                ("Additional instructions", "additional_instructions"),
-            ]
-        lines = []
-        for label, key in labels:
-            raw_value = str(profile.get(key) or "").strip()
-            value = raw_value if key in UNTRUNCATED_PROFILE_FIELDS else self._truncate_text(raw_value, MAX_PROFILE_SECTION_CHARS)
-            if value:
-                lines.append(f"{label}:\n{value}")
-        return "\n\n".join(lines) or "(no interview profile details saved yet)"
-
-    @staticmethod
-    def _truncate_text(text: str, max_chars: int) -> str:
-        if len(text) <= max_chars:
-            return text
-        marker = f"\n\n[... truncated {len(text) - max_chars} chars ...]\n\n"
-        keep = max(0, max_chars - len(marker))
-        head = keep // 2
-        tail = keep - head
-        return f"{text[:head].rstrip()}{marker}{text[-tail:].lstrip()}"
-
     @staticmethod
     def _inspect_text_block(text: str) -> dict[str, Any]:
         return {
@@ -752,6 +730,7 @@ class ActionService:
         image_base64 = base64.b64encode(screenshot_path.read_bytes()).decode("utf-8")
 
         async def on_delta(delta: str) -> None:
+            self._ensure_live(action_id)
             await self.emit({"type": "action.delta", "action_id": action_id, "delta": delta})
 
         response = await self.llm.analyze_image(image_base64, prompt, on_delta)

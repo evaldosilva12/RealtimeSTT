@@ -1,4 +1,4 @@
-import { state } from "./state.js";
+import { buildMergeRequest, state } from "./state.js";
 import { sendJson } from "./socket.js";
 
 const timeline = document.getElementById("timeline");
@@ -153,13 +153,7 @@ export function applyTranscriptDelete(event) {
 }
 
 function requestMergeWithPrevious(item, previousItem) {
-    const mergedText = `${previousItem.text} ${item.text}`.replace(/\s+/g, " ").trim();
-    sendJson({
-        type: "transcript.merge_previous",
-        utterance_id: item.utterance_id,
-        previous_utterance_id: previousItem.utterance_id,
-        merged_text: mergedText,
-    });
+    sendJson(buildMergeRequest(item, previousItem));
 }
 
 export function requestTranscriptDelete(item) {

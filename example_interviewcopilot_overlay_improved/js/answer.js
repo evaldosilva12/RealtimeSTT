@@ -1,5 +1,11 @@
 import { sendJson } from "./socket.js";
-import { markAnswered, newestUtterances, releaseAnswerMark, utterancesSinceLastAnswer } from "./state.js";
+import {
+    markAnswered,
+    markAnsweredUpTo,
+    newestUtterances,
+    releaseAnswerMark,
+    utterancesSinceLastAnswer,
+} from "./state.js";
 
 // Shared by the control window and the overlay.
 
@@ -35,16 +41,34 @@ export function requestAnswer({ quick = false, onlyNew = false, auto = false } =
     if (auto) {
         options.auto = true;
     }
-    const actionId = sendAction("answer_last_n", options);
-    markAnswered(actionId, items);
-    return actionId;
+    return sendAnswer("answer_last_n", options, items);
 }
 
 // Click on one specific transcript card.
 export function requestAnswerFor(item) {
-    const actionId = sendAction("answer_as_me", { text: item.text, utterance_id: item.utterance_id });
-    markAnswered(actionId, [item]);
+    return sendAnswer("answer_as_me", { text: item.text, utterance_id: item.utterance_id }, [item]);
+}
+
+// The request carries how far the transcript is now answered. The server sends it back to every
+// window in "action.requested", so the other window does not answer the same speech again.
+function sendAnswer(actionType, options, items) {
+    const actionId = crypto.randomUUID();
+    const answeredUpTo = markAnswered(actionId, items);
+    sendJson({
+        type: "action.request",
+        action_id: actionId,
+        action_type: actionType,
+        ...options,
+        answered_up_to: answeredUpTo,
+    });
     return actionId;
+}
+
+// Call for every action event: picks up answers that were requested in the other window.
+export function syncAnswerMark(event) {
+    if (event.type === "action.requested" && event.answered_up_to) {
+        markAnsweredUpTo(event.action_id, event.answered_up_to);
+    }
 }
 
 export function isNoQuestion(text) {

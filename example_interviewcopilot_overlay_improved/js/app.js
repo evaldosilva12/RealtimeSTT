@@ -1,4 +1,4 @@
-import { requestAnswer, requestAnswerFor } from "./answer.js";
+import { requestAnswer, requestAnswerFor, syncAnswerMark } from "./answer.js";
 import {
     copyInterviewHistory,
     handleActionEvent,
@@ -138,6 +138,7 @@ function handleEvent(event) {
     }
 
     if (event.type.startsWith("action.")) {
+        syncAnswerMark(event);
         handleActionEvent(event);
         return;
     }

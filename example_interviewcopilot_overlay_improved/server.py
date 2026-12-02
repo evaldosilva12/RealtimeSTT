@@ -164,10 +164,15 @@ async def merge_previous_transcript(message: dict[str, Any]) -> None:
         await emit({"type": "transcript.merge_error", "message": "Missing transcript merge data."})
         return
 
+    # A stored utterance is shown as several cards. The client sends the full text each stored
+    # utterance must have after the merge, so the cards outside the merge are kept.
+    current_row_text = re.sub(r"\s+", " ", str(message.get("current_row_text") or "")).strip() or merged_text
+    previous_row_text = re.sub(r"\s+", " ", str(message.get("previous_row_text") or "")).strip()
+
     current_id = _storage_utterance_id(current_display_id)
     previous_id = _storage_utterance_id(previous_display_id)
     if current_id == previous_id:
-        storage.update_utterance_text(current_id, session_id, merged_text)
+        storage.update_utterance_text(current_id, session_id, current_row_text)
         await emit(
             {
                 "type": "transcript.merged_previous",
@@ -181,11 +186,13 @@ async def merge_previous_transcript(message: dict[str, Any]) -> None:
     current_row = storage.get_utterance(current_id, session_id)
     previous_row = storage.get_utterance(previous_id, session_id)
     if current_row:
-        storage.update_utterance_text(current_id, session_id, merged_text)
-        if previous_row:
+        storage.update_utterance_text(current_id, session_id, current_row_text)
+        if previous_row and previous_row_text:
+            storage.update_utterance_text(previous_id, session_id, previous_row_text)
+        elif previous_row:
             storage.delete_utterance(previous_id, session_id)
     elif previous_row:
-        storage.update_utterance_text(previous_id, session_id, merged_text)
+        storage.update_utterance_text(previous_id, session_id, f"{previous_row_text} {current_row_text}".strip())
 
     await emit(
         {

@@ -1,4 +1,4 @@
-"""New prompt layout (draft, not wired into actions.py yet).
+"""Prompt layout used by actions.py for every answer.
 
 Layout goals:
 - `system` is stable per profile (rules + resume + job + guardrails), so the

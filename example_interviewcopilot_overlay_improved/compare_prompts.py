@@ -1,4 +1,9 @@
-"""Compare prompt versions and OpenAI models on fixed interview questions.
+"""Compare OpenAI models and guardrails on fixed interview questions.
+
+Every config uses the same prompt layout (prompt_builder.py). Prompt source:
+- "app": exactly what the app sends today (ActionService._build_messages) with
+  the active profile as saved, including its own guardrails.
+- "fixed": the same layout with the GUARDRAILS below instead of the profile's.
 
 Usage (venv active, from this folder):
     python compare_prompts.py [--configs A,B,C] [--questions 1,2]
@@ -42,13 +47,13 @@ PRICES = {
     "gpt-6.1-sol": (2.00, 0.10, 10.00),
 }
 
-# key -> (label, model, prompt version, extra request params)
+# key -> (label, model, prompt source, extra request params)
 CONFIGS = {
-    "A": ("4.1-mini | OLD prompt (current app)", "gpt-4.1-mini", "old", {"temperature": 0.6, "max_tokens": 450}),
-    "B": ("4.1-mini | NEW prompt", "gpt-4.1-mini", "new", {"temperature": 0.6, "max_tokens": 450}),
-    "C": ("Luna | NEW | reasoning none", "gpt-6-luna", "new", {"reasoning_effort": "none", "max_completion_tokens": 1000}),
-    "D": ("Luna | NEW | reasoning default", "gpt-6-luna", "new", {"max_completion_tokens": 1500}),
-    "E": ("Sol | NEW | reasoning low", "gpt-6.1-sol", "new", {"reasoning_effort": "low", "max_completion_tokens": 1500}),
+    "A": ("4.1-mini | app prompt (profile guardrails)", "gpt-4.1-mini", "app", {"temperature": 0.6, "max_tokens": 450}),
+    "B": ("4.1-mini | fixed guardrails", "gpt-4.1-mini", "fixed", {"temperature": 0.6, "max_tokens": 450}),
+    "C": ("Luna | fixed guardrails | reasoning none", "gpt-6-luna", "fixed", {"reasoning_effort": "none", "max_completion_tokens": 1000}),
+    "D": ("Luna | fixed guardrails | reasoning default", "gpt-6-luna", "fixed", {"max_completion_tokens": 1500}),
+    "E": ("Sol | fixed guardrails | reasoning low", "gpt-6.1-sol", "fixed", {"reasoning_effort": "low", "max_completion_tokens": 1500}),
 }
 
 # (id, tag, action_type, conversation before, selected text)
@@ -138,7 +143,8 @@ def stream_openai(model: str, messages: list[dict], extra: dict) -> dict:
     }
 
 
-def old_messages(action_service: ActionService, storage: Storage, question) -> list[dict]:
+def app_messages(action_service: ActionService, storage: Storage, question) -> list[dict]:
+    """The messages the app itself builds for this question (profile as saved)."""
     _, _, action_type, before, selected = question
     session_id = str(uuid.uuid4())
     storage.create_session(session_id)
@@ -153,7 +159,8 @@ def old_messages(action_service: ActionService, storage: Storage, question) -> l
     return messages
 
 
-def new_messages(profile: dict, question) -> list[dict]:
+def fixed_messages(profile: dict, question) -> list[dict]:
+    """Same layout, with the profile given here (guardrails replaced by GUARDRAILS)."""
     _, _, action_type, before, selected = question
     return [
         {"role": "system", "content": build_system(profile)},
@@ -178,16 +185,16 @@ def main() -> None:
     shutil.copy(settings.db_path, db_copy)
     storage = Storage(db_copy)
     profile = dict(storage.get_active_interview_profile() or storage.ensure_default_interview_profile())
-    new_profile = {**profile, "additional_instructions": GUARDRAILS}
+    fixed_profile = {**profile, "additional_instructions": GUARDRAILS}
     action_service = ActionService(storage, LLMService(), None)  # type: ignore[arg-type]
 
     OUT_DIR.mkdir(exist_ok=True)
     results = []
     for key in config_keys:
-        label, model, version, extra = CONFIGS[key]
+        label, model, source, extra = CONFIGS[key]
         print(f"\n=== {key}: {label}", flush=True)
         for question in questions:
-            messages = old_messages(action_service, storage, question) if version == "old" else new_messages(new_profile, question)
+            messages = app_messages(action_service, storage, question) if source == "app" else fixed_messages(fixed_profile, question)
             result = stream_openai(model, messages, extra)
             result.update({"config": key, "label": label, "qid": question[0], "tag": question[1]})
             results.append(result)
