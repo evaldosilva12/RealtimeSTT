@@ -1,3 +1,4 @@
+import { requestAnswer, requestAnswerFor } from "./answer.js";
 import {
     copyInterviewHistory,
     handleActionEvent,
@@ -148,6 +149,10 @@ function handleEvent(event) {
 
 function initActions() {
     setUtteranceClickHandler((utterance, actionType = "answer_as_me") => {
+        if (actionType === "answer_as_me") {
+            requestAnswerFor(utterance);
+            return;
+        }
         requestAction(actionType, {
             text: utterance.text,
             utterance_id: utterance.utterance_id,
@@ -157,10 +162,8 @@ function initActions() {
     document.querySelectorAll(".last-n").forEach((button) => {
         button.addEventListener("click", () => requestLastN(Number(button.dataset.count)));
     });
-    document.getElementById("answerRecent").addEventListener("click", () => requestLastN(4, "answer_last_n"));
-    document.getElementById("quickAnswerRecent").addEventListener("click", () => (
-        requestLastN(1, "answer_last_n", { response_mode: "quick" })
-    ));
+    document.getElementById("answerRecent").addEventListener("click", () => requestAnswer());
+    document.getElementById("quickAnswerRecent").addEventListener("click", () => requestAnswer({ quick: true }));
     document.getElementById("clarifyRecent").addEventListener("click", () => (
         requestLastN(1, "clarify", { response_mode: "quick" })
     ));

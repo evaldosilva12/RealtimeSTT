@@ -1180,3 +1180,8 @@ menu {
         font-size: 17px;
     }
 }
+
+.response-card.no-question .response-body {
+    color: var(--muted);
+    font-style: italic;
+}

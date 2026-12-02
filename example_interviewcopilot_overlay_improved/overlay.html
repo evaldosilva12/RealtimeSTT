@@ -10,7 +10,7 @@
     <main class="overlay-shell">
         <header class="overlay-header">
             <div class="drag-region">
-                <p class="eyebrow">Interview Copilot</p>
+                <p class="eyebrow"><span id="statusDot" class="status-dot status-dot-warn" title="Connecting"></span>Interview Copilot</p>
                 <div class="status-row" hidden>
                     <span id="socketStatus" class="status-pill status-warn">WS connecting</span>
                     <span id="sttStatus" class="status-pill">STT starting</span>
@@ -19,28 +19,30 @@
                 </div>
             </div>
             <div class="top-actions" aria-label="Transcript actions">
-                <button id="answerRecent" type="button" class="primary">Answer</button>
-                <button id="quickAnswerRecent" type="button" title="Faster, shorter answer with less live context">Quick</button>
+                <button id="answerRecent" type="button" class="primary" title="Ctrl+Shift+1">Answer</button>
+                <button id="quickAnswerRecent" type="button" title="Faster, shorter answer. Ctrl+Shift+2">Quick</button>
                 <button id="clarifyRecent" type="button">Clarify</button>
-                <button id="askRecent" type="button" title="Ask the interviewer based on the latest transcript">Ask</button>
+                <button id="askRecent" type="button" title="Question to ask the interviewer. Ctrl+Shift+4">Ask</button>
                 <button id="mergeRecent" type="button" title="Merge the latest transcript with the previous one">Merge</button>
             </div>
             <nav class="window-tools" aria-label="Overlay controls">
+                <button id="autoToggle" type="button" title="Draft answers automatically when the interviewer stops talking. Ctrl+Shift+8">Auto: off</button>
                 <button id="togglePassThrough" type="button" title="Let clicks pass through overlay">Pass</button>
                 <button id="hideOverlay" type="button" class="close-button" aria-label="Hide overlay" title="Hide overlay">X</button>
             </nav>
         </header>
 
-        <section class="live-section" aria-label="Live transcript">
-            <div id="partialTranscript" class="partial-transcript" hidden></div>
-            <div id="timeline" class="timeline"></div>
-        </section>
-
         <section class="answer-section" aria-label="AI response">
             <article id="activeResponse" class="active-response">
+                <div id="responseQuestion" class="response-question" hidden></div>
                 <div id="responseStatus" class="response-status" hidden></div>
                 <div id="responseBody" class="response-body">Waiting for transcript or an action.</div>
             </article>
+        </section>
+
+        <section class="live-section" aria-label="Live transcript">
+            <div id="partialTranscript" class="partial-transcript" hidden></div>
+            <div id="timeline" class="timeline"></div>
         </section>
     </main>
 

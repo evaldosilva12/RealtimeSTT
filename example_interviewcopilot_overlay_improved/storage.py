@@ -288,6 +288,7 @@ class Storage:
             """
             SELECT * FROM actions
             WHERE session_id = ? AND status = 'completed' AND response != ''
+              AND response NOT LIKE '(No question yet%'
             ORDER BY completed_at DESC
             LIMIT ?
             """,
@@ -308,6 +309,7 @@ class Storage:
             """
             SELECT source_text, response, completed_at, created_at FROM actions
             WHERE session_id = ? AND status = 'completed' AND response != ''
+              AND response NOT LIKE '(No question yet%'
             ORDER BY COALESCE(completed_at, created_at) ASC
             """,
             (session_id,),

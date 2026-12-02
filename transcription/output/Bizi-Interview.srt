@@ -1,0 +1,1819 @@
+1
+00:00:05,830 --> 00:00:14,310
+Yeah, how was the morning?
+
+2
+00:00:14,570 --> 00:00:15,810
+Good, good morning.
+
+3
+00:00:17,340 --> 00:00:19,660
+Are you working right now?
+
+4
+00:00:20,040 --> 00:00:21,520
+No, no, I'm not working right now.
+
+5
+00:00:21,950 --> 00:00:23,290
+I'm staying in the house.
+
+6
+00:00:23,810 --> 00:00:24,850
+Okay, okay.
+
+7
+00:00:25,950 --> 00:00:29,950
+This looks like some kind of a contract you're doing for about two years, three years?
+
+8
+00:00:30,110 --> 00:00:32,090
+And then you just stopped, so what's up?
+
+9
+00:00:32,410 --> 00:00:34,510
+So, on the inside, it was a good time to stop.
+
+10
+00:00:35,410 --> 00:00:38,290
+The AI department was a success over there.
+
+11
+00:00:38,290 --> 00:00:43,710
+but then I would start not only with the technical side but also the sales side
+
+12
+00:00:43,710 --> 00:00:50,430
+and the sales side is not something that I enjoy most so we had some
+
+13
+00:00:50,430 --> 00:00:54,890
+conversations and we prepared a plan and now that we just complete some big
+
+14
+00:00:54,890 --> 00:01:00,660
+deliveries it was the best time to do that. Where are you from? Brazil.
+
+15
+00:01:04,530 --> 00:01:30,250
+We do business in Brazil, so we have this company, it's a transport company, but over there, there's a manufacturing business, we make sulfur, and so we export that, so we make sulfur, we make fertilizer, that's sulfur based, and so Brazil buys quite a bit.
+
+16
+00:01:31,390 --> 00:01:43,330
+Brazil, the farmers, and then we go to Chile, and then we go to Guatemala, so we spend a lot of time in our region there for the business, yeah.
+
+17
+00:01:43,490 --> 00:01:52,690
+That's great. Yeah, yeah, yeah. We go there every year. There's a conference that took place in Rio. I was there two years ago in Rio.
+
+18
+00:01:54,800 --> 00:02:02,120
+Brad Brown was the president of D.C., stole Mickey's, got us to, like, everywhere.
+
+19
+00:02:03,240 --> 00:02:04,660
+So how long have you been here?
+
+20
+00:02:05,700 --> 00:02:07,600
+Four years, since the recovery.
+
+21
+00:02:08,360 --> 00:02:12,510
+Well, it says you went to RBC, but you won't be going to RBC.
+
+22
+00:02:13,040 --> 00:02:13,520
+Sorry.
+
+23
+00:02:14,480 --> 00:02:16,400
+So you went to, uh, yeah, four years ago.
+
+24
+00:02:16,440 --> 00:02:17,440
+Yeah, yeah, RBC.
+
+25
+00:02:17,680 --> 00:02:18,720
+That was RBC.
+
+26
+00:02:18,960 --> 00:02:21,300
+When I went there, it was RBC.
+
+27
+00:02:21,680 --> 00:02:23,720
+And I refuse to call it RBC.
+
+28
+00:02:43,720 --> 00:02:47,940
+I don't think so no it was Concordia University College of
+
+29
+00:02:50,140 --> 00:02:55,800
+I was confusing it with Schuylkill, but there was one in Montreal, you know, next to McGill.
+
+30
+00:02:56,500 --> 00:03:01,760
+I thought there were a couple classes there back in 97, 98.
+
+31
+00:03:02,240 --> 00:03:02,700
+Oh really?
+
+32
+00:03:02,940 --> 00:03:17,310
+I didn't, I just designed one on one website and I just didn't really like it.
+
+33
+00:03:17,470 --> 00:03:18,450
+No, fair enough.
+
+34
+00:03:18,950 --> 00:03:20,490
+Do you still play or is that?
+
+35
+00:03:21,190 --> 00:03:37,750
+You know what, I have an understanding because back then, you know, most stuff were kind of dose-based, so, you know, I can give a command prompt and I can, you know, D-I-R and, you know, see the...
+
+36
+00:03:37,750 --> 00:03:38,170
+The base.
+
+37
+00:03:38,350 --> 00:03:41,390
+The base, yeah. I can delete things, which makes me dangerous.
+
+38
+00:03:43,270 --> 00:03:47,130
+Yeah, so my name is Abu. I'm the CEO here.
+
+39
+00:03:48,190 --> 00:03:51,220
+The legacy handles all the herring and ferry.
+
+40
+00:03:52,120 --> 00:03:58,960
+So the whole point of this is we're trying to find somebody to come in and help us out with our systems.
+
+41
+00:03:59,850 --> 00:04:04,890
+We have a lot of segmented, siloed programs that we've built over the years.
+
+42
+00:04:04,890 --> 00:04:20,610
+We need to have a system to communicate once in one decision making versus not just multiple.
+
+43
+00:04:21,490 --> 00:04:26,090
+And the position is, of course, is for the transport, but we have a busy group,
+
+44
+00:04:26,130 --> 00:04:32,770
+and so there's most likely the person who gets the position, they'll be looking for the hope.
+
+45
+00:04:34,850 --> 00:04:50,420
+Yeah, so you've been gaming here for a few years. What has been the good and the bad, and what's your...
+
+46
+00:04:51,200 --> 00:05:00,540
+So yeah, I have been working in technology for more than 15 years across software development, business systems, and technical delivery.
+
+47
+00:05:00,540 --> 00:05:06,360
+More recently, at 908 Engineering, I was focused in AI and automation.
+
+48
+00:05:06,720 --> 00:05:08,300
+Where is 908 Engineering?
+
+49
+00:05:08,660 --> 00:05:09,460
+Oh, it's right here.
+
+50
+00:05:09,700 --> 00:05:10,060
+Okay.
+
+51
+00:05:10,180 --> 00:05:10,800
+Yeah, right here.
+
+52
+00:05:11,040 --> 00:05:12,900
+And what kind of engineering did they do?
+
+53
+00:05:13,040 --> 00:05:16,640
+They designed mechanical and electrical vehicles.
+
+54
+00:05:16,760 --> 00:05:16,980
+Okay.
+
+55
+00:05:17,270 --> 00:05:18,000
+Just design.
+
+56
+00:05:18,320 --> 00:05:18,680
+Okay.
+
+57
+00:05:18,760 --> 00:05:19,040
+Yeah.
+
+58
+00:05:19,100 --> 00:05:19,580
+Okay.
+
+59
+00:05:19,700 --> 00:05:23,460
+And then you were developing the...
+
+60
+00:05:25,580 --> 00:05:30,140
+Automations, integrations, document process applications, operational systems.
+
+61
+00:05:30,140 --> 00:05:33,100
+It was a great opportunity to learn a lot.
+
+62
+00:05:33,920 --> 00:05:37,560
+It's 15 to 20 minutes to one minute per project.
+
+63
+00:05:37,840 --> 00:05:41,720
+Yeah, so they had a big problem. The engineer team
+
+64
+00:05:41,720 --> 00:05:45,060
+was doing a lot of manual tasks.
+
+65
+00:05:45,640 --> 00:05:49,280
+So when they create a new project, for example,
+
+66
+00:05:49,920 --> 00:05:53,060
+someone had to enter the same information in several places.
+
+67
+00:05:53,700 --> 00:05:58,200
+And also update the job list and notify all the people involved.
+
+68
+00:05:58,200 --> 00:06:04,000
+So, I build a workflow where the user just puts the information once, using Slack, the
+
+69
+00:06:04,000 --> 00:06:10,400
+communication app, and from there, the automation creates the required folders, sends all the
+
+70
+00:06:10,400 --> 00:06:15,380
+notifications of the day-to-day job leads, so the process went from about 15, 20 years
+
+71
+00:06:15,380 --> 00:06:16,560
+to one minute.
+
+72
+00:06:16,820 --> 00:06:17,020
+Wow.
+
+73
+00:06:17,260 --> 00:06:18,880
+That's good.
+
+74
+00:06:19,830 --> 00:06:20,550
+That's good.
+
+75
+00:06:21,050 --> 00:06:21,570
+Okay.
+
+76
+00:06:21,810 --> 00:06:25,250
+So then, so you were there for...
+
+77
+00:06:26,050 --> 00:06:27,250
+More than three years.
+
+78
+00:06:28,490 --> 00:06:29,910
+So you left it because?
+
+79
+00:06:31,070 --> 00:06:34,810
+Again, I was dealing with the technical side and sales side.
+
+80
+00:06:35,050 --> 00:06:39,690
+So, respecting your clients, because it was an only me department.
+
+81
+00:06:40,630 --> 00:06:42,830
+Yeah, that's what happened here.
+
+82
+00:06:43,090 --> 00:06:47,970
+Yeah, the sales is not the thing that I do the most.
+
+83
+00:06:48,210 --> 00:06:51,270
+Sales to external clients, so it's time to talk.
+
+84
+00:06:51,410 --> 00:06:52,190
+You don't like talking to people?
+
+85
+00:06:52,450 --> 00:06:54,290
+No, I like to talk, but not to save.
+
+86
+00:06:55,670 --> 00:07:01,430
+I like to find a problem, create a solution, help the user to adapt the solution, that's my point.
+
+87
+00:07:03,230 --> 00:07:14,170
+Ok, well that's good. So I guess then you automated the systems and it became like there was nothing for you to do after you...
+
+88
+00:07:14,170 --> 00:07:21,810
+To be honest, the department was a success, so we started to sell our solutions to extend our products.
+
+89
+00:07:21,810 --> 00:07:27,790
+They are an engineering company, they are an engineering company, but we started to sell to external buyers.
+
+90
+00:07:28,010 --> 00:07:33,680
+Which is kind of a, it goes with, I mean, it could go with engineering if you think about it.
+
+91
+00:07:33,740 --> 00:07:33,960
+Yeah.
+
+92
+00:07:34,120 --> 00:07:39,860
+You're designing someone's facility and then you throw in, hey, you know, we have a guy who can work on it.
+
+93
+00:07:39,860 --> 00:07:40,820
+Yeah, that's the point.
+
+94
+00:07:41,580 --> 00:07:47,280
+But then I had to handle it with everything, sales and technical side, so I prefer the technical side.
+
+95
+00:07:47,280 --> 00:08:00,890
+Okay, so one of the things that I'd like to ask people is when you come into an organization like this, we already have our software.
+
+96
+00:08:01,270 --> 00:08:11,770
+And these softwares, some of them, we built them in 2015, 2017. We have a group in India that keeps maintaining and patching things.
+
+97
+00:08:12,730 --> 00:08:22,550
+If you came in here, you would most likely, actually you would, have to work with the software and try to make them better in a sense.
+
+98
+00:08:22,790 --> 00:08:28,430
+How do you have to deal with that? Legacy programs that are now well documented.
+
+99
+00:08:28,810 --> 00:08:33,250
+Yeah, a lot. To be honest, a lot.
+
+100
+00:08:34,010 --> 00:08:39,970
+Most of my automation work has been about connecting existing systems
+
+101
+00:08:39,970 --> 00:08:48,470
+these things and also I designed it and developed it and used ERP software from scratch for
+
+102
+00:08:48,470 --> 00:08:49,190
+a company.
+
+103
+00:08:49,390 --> 00:08:50,250
+So you were full stop?
+
+104
+00:08:50,490 --> 00:08:51,290
+Yeah, full stop.
+
+105
+00:08:51,390 --> 00:08:52,270
+That's the point.
+
+106
+00:08:52,450 --> 00:08:54,350
+I can totally do that.
+
+107
+00:08:56,530 --> 00:08:58,130
+That's one of the biggest things.
+
+108
+00:09:00,350 --> 00:09:05,630
+Every time you meet a developer and you show them software that was built by someone else,
+
+109
+00:09:05,750 --> 00:09:07,150
+it's always a bunch of snakes.
+
+110
+00:09:07,310 --> 00:09:08,930
+It's just a mess.
+
+111
+00:09:08,930 --> 00:09:18,190
+Yeah, it's not easy to like, it's mostly messy, and they actually want to abandon this whole thing and start something fresh, but it's like, we need this to work, you know, so, yeah.
+
+112
+00:09:20,190 --> 00:09:23,410
+Okay, that's pretty good, that's pretty good.
+
+113
+00:09:23,410 --> 00:09:29,610
+So you said that you did or might have reduced repetitive manual work by approximately 37%.
+
+114
+00:09:30,250 --> 00:09:34,790
+How do you measure that? How do you measure this 37%?
+
+115
+00:09:36,970 --> 00:09:44,610
+How do you measure that? How do you walk in and be like, okay, this is...
+
+116
+00:09:46,050 --> 00:09:47,530
+How do you measure that?
+
+117
+00:09:47,530 --> 00:09:53,640
+Okay, by time, just to check how much time they spend doing that task
+
+118
+00:09:53,640 --> 00:10:01,120
+I'm asking now how much they can do at the same time, so that's why I can find that.
+
+119
+00:10:03,200 --> 00:10:04,540
+Okay, well that's pretty good.
+
+120
+00:10:08,840 --> 00:10:13,700
+People make these claims, you know, people say, I want in there, I need it just by 50%.
+
+121
+00:10:13,700 --> 00:10:19,880
+It's like, well, was there one person working there, and then one person got fired, and then they did all sorts of things.
+
+122
+00:10:19,880 --> 00:10:24,610
+I always like to know the metrics which people use to measure.
+
+123
+00:10:24,930 --> 00:10:26,510
+Yeah, I know what you mean.
+
+124
+00:10:27,030 --> 00:10:30,590
+So you're working in the setup you had for work.
+
+125
+00:10:30,750 --> 00:10:33,430
+Was this where you go in the office every day?
+
+126
+00:10:33,570 --> 00:10:34,490
+Oh, this was hybrid?
+
+127
+00:10:35,010 --> 00:10:35,450
+Hybrid.
+
+128
+00:10:36,130 --> 00:10:39,010
+I always, most part of the time, work from home.
+
+129
+00:10:39,130 --> 00:10:39,410
+Okay.
+
+130
+00:10:39,590 --> 00:10:40,210
+Just meetings.
+
+131
+00:10:40,470 --> 00:10:41,590
+I had to go to the office.
+
+132
+00:10:41,770 --> 00:10:42,110
+Yeah, yeah.
+
+133
+00:10:42,110 --> 00:10:43,790
+So it's good for me to hire people.
+
+134
+00:10:43,990 --> 00:10:44,250
+Okay.
+
+135
+00:10:44,750 --> 00:10:55,680
+And so with that, which one do you prefer better? Are you a group guy that you like to have all these people?
+
+136
+00:10:55,880 --> 00:10:56,660
+I prefer a mix.
+
+137
+00:10:59,040 --> 00:11:06,500
+I'm asking because here, we have never had this position. So this is going to be a one person department.
+
+138
+00:11:06,800 --> 00:11:07,080
+I see.
+
+139
+00:11:07,400 --> 00:11:09,580
+And it's just you.
+
+140
+00:11:09,860 --> 00:11:11,100
+Yeah, it's not a problem.
+
+141
+00:11:11,100 --> 00:11:18,920
+We can talk about this, but you are the technical guy, you are the guy who comes in, and so some people have an issue working in this.
+
+142
+00:11:19,700 --> 00:11:28,320
+We're small, we're not big by any means, maybe medium-sized, but it's going to be you making the decision.
+
+143
+00:11:28,560 --> 00:11:33,040
+It's you running you, so some people are okay with us, some people are not.
+
+144
+00:11:33,200 --> 00:11:40,230
+We just want to make sure that if you come in here, it's just you, that you know that you want to get a call.
+
+145
+00:11:41,130 --> 00:11:48,750
+No, no, it's not a problem, but sometimes I need to spend time with people, doing the process, to understand what they need to do.
+
+146
+00:11:49,150 --> 00:11:53,850
+But most of the time, I will spend time by myself just building the solution.
+
+147
+00:11:55,770 --> 00:12:04,360
+Have you tried Vibe quality?
+
+148
+00:12:04,720 --> 00:12:05,500
+Yeah, I tried.
+
+149
+00:12:05,880 --> 00:12:07,520
+And what's your take on that?
+
+150
+00:12:07,520 --> 00:12:17,440
+I think for someone that wants to validate one idea, it's great. You can start something there, but I think it's not safe to just build an entire solution.
+
+151
+00:12:20,300 --> 00:12:35,240
+How long do you think it should take from the beginning to finish, just to understand what a software is and how it's built before you can present something and say, hey, you know what, I think...
+
+152
+00:12:35,240 --> 00:12:48,840
+The reason why I'm asking is that we've had instances where people say, oh, this should take six weeks or four weeks or seven weeks, but everybody has their own metrics on how they estimate that time.
+
+153
+00:12:49,360 --> 00:13:09,360
+So if you came in here and if you gave, because we have four that are silent, realistically speaking, how long do you think it should take somebody who's serious to evaluate the systems and be able to say, not give a solution.
+
+154
+00:13:09,360 --> 00:13:11,960
+Oh, yeah, yeah, but it's being a recommendation. I see
+
+155
+00:13:12,660 --> 00:13:20,400
+You want this thing from two or three months because the band people have someone to explain everything that I needed to get to provide me
+
+156
+00:13:20,400 --> 00:13:21,980
+the information but it's not something
+
+157
+00:13:22,880 --> 00:13:24,520
+So then how do you
+
+158
+00:13:25,240 --> 00:13:27,380
+against the the next question will be
+
+159
+00:13:28,240 --> 00:13:29,700
+What would we have to do?
+
+160
+00:13:30,480 --> 00:13:32,640
+to make sure that you understand
+
+161
+00:13:35,260 --> 00:13:40,600
+the software that we have, because we're not technical people, so we have these softwares
+
+162
+00:13:40,600 --> 00:13:45,700
+that are built by other people, all we care about is we put something in, you see something
+
+163
+00:13:45,700 --> 00:13:52,980
+over here, we don't know if it's Python or Java, as I said, this is what they do, so
+
+164
+00:13:52,980 --> 00:14:01,540
+how do we help you to understand everything we have, so you don't spend three months trying
+
+165
+00:14:01,540 --> 00:14:16,180
+I see, I see. So, I would try to understand the systems and the current process that you have, spend time with the people that uses the process, understand, because usually they know where the main problems really are.
+
+166
+00:14:16,180 --> 00:14:28,280
+people that are using the software. Then I will try to identify a few opportunities to create solutions based on the business value and implementation risk.
+
+167
+00:14:28,740 --> 00:14:39,200
+So it's a plan, but I would say maybe spending time with people is the best way to understand how the system works and what are the gaps that we need to fill.
+
+168
+00:14:39,200 --> 00:14:48,820
+What do you do if you run into a problem? I mean, we do have a team in India, but that team is in India.
+
+169
+00:14:49,340 --> 00:15:03,000
+That's one of the struggles. For us to be able to function and build things, we have to be up at least 11pm and start from 11 to 3 in the morning working through solutions.
+
+170
+00:15:03,880 --> 00:15:07,960
+That's fun when you're young, you know, so we need to go to bed.
+
+171
+00:15:11,560 --> 00:15:20,570
+What, these guys, they're not very, I don't want to say they're not very good at documenting things.
+
+172
+00:15:20,770 --> 00:15:21,070
+I see.
+
+173
+00:15:21,190 --> 00:15:24,050
+But it's, it's hard.
+
+174
+00:15:24,230 --> 00:15:25,110
+It's hard, yes.
+
+175
+00:15:25,490 --> 00:15:25,850
+Okay.
+
+176
+00:15:26,070 --> 00:15:26,810
+It's hard, yeah.
+
+177
+00:15:26,810 --> 00:15:37,510
+So, how do you deal with that if you run into an issue that you don't have a solution for?
+
+178
+00:15:39,180 --> 00:15:44,680
+How big is your network of developers that you can reach out to and configure?
+
+179
+00:15:44,920 --> 00:15:48,560
+So, that's an interesting question because now we have AI.
+
+180
+00:15:48,560 --> 00:15:56,060
+So I can access everyone that I want, so it's easy now to find a solution.
+
+181
+00:15:56,780 --> 00:16:00,600
+Later back I had to go to the internet and try to find a solution.
+
+182
+00:16:01,260 --> 00:16:02,620
+Yeah, but now it's so easy.
+
+183
+00:16:02,760 --> 00:16:07,780
+So I've been training for a long time some agents, developers' agents,
+
+184
+00:16:07,940 --> 00:16:11,900
+so it's easy for me just to bring the problem to the agents and try to see,
+
+185
+00:16:11,960 --> 00:16:14,680
+not the entire solution, but at least a little bit.
+
+186
+00:16:15,500 --> 00:16:19,180
+So, speaking of AI then, you know it's not cheap.
+
+187
+00:16:19,520 --> 00:16:19,960
+Yeah.
+
+188
+00:16:20,400 --> 00:16:25,520
+It's those tokens that can be expensive, especially if you use a big chat GPT and
+
+189
+00:16:26,340 --> 00:16:30,580
+and all these people. Have you used a chain in there? Have you tried it?
+
+190
+00:16:30,700 --> 00:16:32,920
+I tried, but much more. Yeah.
+
+191
+00:16:33,300 --> 00:16:37,960
+Yeah, yeah. Well, you would see, they are a lot cheaper to use.
+
+192
+00:16:38,020 --> 00:16:38,640
+Yeah, a lot cheaper.
+
+193
+00:16:39,820 --> 00:16:42,200
+But there's a lot of concern about price.
+
+194
+00:16:43,340 --> 00:16:47,160
+Yeah, I'm not sure, so I prefer not to raise kids. I'm using...
+
+195
+00:16:48,140 --> 00:16:48,580
+Privates.
+
+196
+00:16:48,580 --> 00:16:48,800
+Yeah.
+
+197
+00:16:49,040 --> 00:16:50,780
+If you really need somebody in China, it's cool.
+
+198
+00:16:52,980 --> 00:16:54,980
+So, have you built your own agents?
+
+199
+00:16:56,070 --> 00:16:58,210
+Yeah, I have some agents that I use.
+
+200
+00:16:58,270 --> 00:17:04,970
+How do you make sure they don't have, you know, a Broadway train and just spend all the money?
+
+201
+00:17:05,250 --> 00:17:06,670
+Oh, okay, okay, so...
+
+202
+00:17:06,670 --> 00:17:09,110
+Because it could happen. We tried it here.
+
+203
+00:17:09,270 --> 00:17:09,630
+I see.
+
+204
+00:17:09,690 --> 00:17:10,350
+And it was expensive.
+
+205
+00:17:10,350 --> 00:17:20,630
+So the point is, I do not use the agent to do everything that I can do. I just use the agent to help me in something that I cannot do.
+
+206
+00:17:20,950 --> 00:17:27,390
+So that way, if I put agent, you have to do everything so, oh yeah, for sure, it should be a one billion dollar deal.
+
+207
+00:17:27,550 --> 00:17:32,370
+But I am doing the job. The agent just help me. So that's the point.
+
+208
+00:17:32,370 --> 00:17:39,450
+so for so for business like like uh because you know there's a difference between uh ai and uh
+
+209
+00:17:39,450 --> 00:17:47,790
+regular automation right you know um so how do you if we have a process that's not very structured
+
+210
+00:17:48,530 --> 00:17:54,230
+and and if it's not structured that's when you use ai if it's structured you can just automate it
+
+211
+00:17:55,350 --> 00:18:12,460
+How do you make sure that the business keeps going, and obviously the place where we need AI, we use AI, but we don't wake up in the morning and there's a $5,000 bill because this thing just worked all night.
+
+212
+00:18:12,460 --> 00:18:24,980
+And you said a secret. We have structured data so we can use just API and regular code, but AI becomes useful when we have input from the structure.
+
+213
+00:18:25,240 --> 00:18:29,780
+So that's the point that made me decide when to use AI or not.
+
+214
+00:18:31,420 --> 00:18:40,220
+And usually I try to work with the data the most that I can to put in a way that I don't need AI.
+
+215
+00:18:40,220 --> 00:18:49,600
+Of course sometimes I will need AI for some part of the process, but I have the knowledge to work a lot with it and try to use AI.
+
+216
+00:18:49,820 --> 00:18:57,800
+So I'm not the guy that will just ask AI everything, AI do everything for me, so I can do my job if AI is just a tool for me.
+
+217
+00:18:58,360 --> 00:18:59,880
+I think this is a big difference.
+
+218
+00:18:59,880 --> 00:19:13,040
+Yeah, yeah. Okay. Okay. That's pretty good. That's pretty good. And how are you with the Microsoft environment 365 with the co-pilot and everything else?
+
+219
+00:19:13,220 --> 00:19:20,080
+I know. I know how to use that. I was not using in my previous job, but I know that there's systems and I can handle that.
+
+220
+00:19:20,080 --> 00:19:27,980
+Yeah, because we have about 365 here. I don't think anybody's using CodeWorker here yet.
+
+221
+00:19:28,700 --> 00:19:36,720
+Brown over there, he's got some GPT integrated in his, I think he uses it.
+
+222
+00:19:38,260 --> 00:19:45,980
+It's connected to his CRM, which he scans the emails and then whatever he finds that's related to sales,
+
+223
+00:19:45,980 --> 00:19:52,260
+was able to put into a crm and then he spit out a report on what needs to be done and follow up
+
+224
+00:19:52,260 --> 00:19:56,800
+that he's like he's a guy one day he's kind of a computer guy it's dangerous
+
+225
+00:20:02,260 --> 00:20:14,050
+yeah cool cool cool so you would you would you were doing stuff in brazil and then you came
+
+226
+00:20:14,050 --> 00:20:23,470
+here they went to ROTP for one year? Yeah, for one year. Why? So that... So you have the Canadian on the other side?
+
+227
+00:20:24,130 --> 00:20:33,250
+Yeah, so the point was, studying in Canada was the way to enter Canada. So now I'm PR. Oh, you got your PR, okay.
+
+228
+00:20:44,950 --> 00:20:54,170
+yeah yeah yeah yeah it's a big deal but you can also like to look and who's
+
+229
+00:20:54,170 --> 00:21:21,430
+checking. We hired a guy, did Ryan tell you? No. We hired a guy here, a driver, and he was terrible. He got into an accident and he damaged one of our trucks. And he was there for maybe 3 months. And he got fired, like after he got into the issue.
+
+230
+00:21:24,250 --> 00:21:29,630
+He was here for one year and seven months.
+
+231
+00:21:29,730 --> 00:21:30,930
+Yeah, I see that all the time.
+
+232
+00:21:31,110 --> 00:21:31,370
+Yeah.
+
+233
+00:21:31,690 --> 00:21:41,210
+And so the people in the industry, I mean, we're competitors, but we know each other.
+
+234
+00:21:41,410 --> 00:21:43,050
+Yeah, and you know each other.
+
+235
+00:21:43,430 --> 00:21:44,430
+Him and this guy.
+
+236
+00:21:45,630 --> 00:21:49,910
+And then Ryan was like, who in them?
+
+237
+00:21:50,960 --> 00:21:51,760
+Matthew or something.
+
+238
+00:21:51,760 --> 00:21:55,560
+Ryan is like, oh, bad guy, what's he want?
+
+239
+00:21:56,390 --> 00:21:59,850
+They're like, oh, he came and he said he's not
+
+240
+00:21:59,850 --> 00:22:03,830
+fucking happy with you guys. And then he's trying
+
+241
+00:22:03,830 --> 00:22:06,830
+to see what's out there.
+
+242
+00:22:07,030 --> 00:22:11,190
+Ryan is like, I want you to hire that guy. Please, hire him.
+
+243
+00:22:12,930 --> 00:22:15,090
+And he's talking to Cohen, who's Cohen's little
+
+244
+00:22:15,090 --> 00:22:19,790
+TR. Cohen is like, why the fuck, why do you even have this guy? He's a
+
+245
+00:22:19,790 --> 00:22:23,550
+He's a great guy. He'll destroy your trucks, you know, it will cost you money.
+
+246
+00:22:23,930 --> 00:22:29,810
+So, he said he's been here for a year and a half, but he's been here for no more than 12 weeks.
+
+247
+00:22:30,170 --> 00:22:34,590
+And by the way, he, because in his resume he said present, but he's still working here.
+
+248
+00:22:34,970 --> 00:22:38,090
+Yeah, so they're like, no, he got fired last week.
+
+249
+00:22:38,730 --> 00:22:44,990
+I've had guys with Busy Transport on their resumes submit it to me with timelines that are ridiculous.
+
+250
+00:22:44,990 --> 00:22:47,990
+And then I asked Scott when did this employee actually work there?
+
+251
+00:22:48,050 --> 00:22:52,690
+It was same thing two to three months and they've got like two years three years. It's insane
+
+252
+00:22:52,690 --> 00:23:03,970
+Yeah, so now we're free agent you're yeah, you're really you're really start working anytime and if you need any recommendation from
+
+253
+00:23:06,850 --> 00:23:09,910
+Okay, I have a good relationship with Craig and Keith
+
+254
+00:23:15,110 --> 00:23:15,890
+Are you sure?
+
+255
+00:23:16,070 --> 00:23:16,570
+Yeah, sure.
+
+256
+00:23:17,390 --> 00:23:20,250
+You refuse to do sales for them.
+
+257
+00:23:20,470 --> 00:23:20,810
+No, no.
+
+258
+00:23:21,290 --> 00:23:22,430
+No, I don't refuse.
+
+259
+00:23:22,710 --> 00:23:23,670
+It's just not...
+
+260
+00:23:23,670 --> 00:23:24,830
+It's just not your thing?
+
+261
+00:23:24,970 --> 00:23:25,190
+Yeah.
+
+262
+00:23:25,410 --> 00:23:27,270
+So it's not possible to...
+
+263
+00:23:27,270 --> 00:23:29,550
+That's a weird hybrid of a role.
+
+264
+00:23:29,670 --> 00:23:30,070
+Yeah.
+
+265
+00:23:30,210 --> 00:23:30,770
+In my opinion.
+
+266
+00:23:31,870 --> 00:23:32,390
+It's not.
+
+267
+00:23:32,590 --> 00:23:33,130
+Think about it.
+
+268
+00:23:33,190 --> 00:23:33,670
+It is to me.
+
+269
+00:23:33,790 --> 00:23:34,610
+Think about this.
+
+270
+00:23:34,810 --> 00:23:36,290
+I mean, Bill said that.
+
+271
+00:23:36,530 --> 00:23:37,350
+So think about it.
+
+272
+00:23:37,350 --> 00:23:46,770
+This man comes here, and in our little sector of business, we seem to always be a little bit ahead of other people.
+
+273
+00:23:47,050 --> 00:23:50,330
+And that's because we're kind of looking around, going up and coming up.
+
+274
+00:23:50,470 --> 00:23:56,550
+Like when we had our up back in 2016, 15, we were the first one up and up.
+
+275
+00:23:56,970 --> 00:24:05,120
+And some of the customers would ask competition to get us in up because our stuff was pretty clean.
+
+276
+00:24:05,120 --> 00:24:09,960
+that everything will come on very quick very crispy like there was no hand written down or
+
+277
+00:24:09,960 --> 00:24:17,000
+stuff so think about what would have happened if this menu if we had somewhere here after we build
+
+278
+00:24:17,000 --> 00:24:21,440
+the app and everything is good because we'll get calls from competition people say hey you're
+
+279
+00:24:21,440 --> 00:24:26,850
+trying to get it because yeah yeah and then anywhere like i'm like yeah at least you can
+
+280
+00:24:26,850 --> 00:24:35,670
+but then i have to be up from 11 p.m 3 p.m talking to indian guys you know so i can see like
+
+281
+00:24:35,950 --> 00:24:43,750
+this position eventually becoming especially in an engineering firm because when you were designing
+
+282
+00:24:43,750 --> 00:24:50,570
+that building there building the factory there was a lot of there's electrical there's a mechanical
+
+283
+00:24:51,270 --> 00:24:58,850
+um there's automation and not every engineering firm has all those people yeah so they'll be like
+
+284
+00:24:58,850 --> 00:25:02,890
+We're not going to do your electrical, we're not going to do your mechanical, but we're going to put your automation.
+
+285
+00:25:06,230 --> 00:25:10,110
+I understand. They're just two very different things.
+
+286
+00:25:11,650 --> 00:25:14,670
+You can sell, yeah. I can do that. You can sell that.
+
+287
+00:25:14,690 --> 00:25:17,670
+He does it. Then hand it over to Mitch and JR.
+
+288
+00:25:17,890 --> 00:25:18,950
+Yeah, exactly.
+
+289
+00:25:19,550 --> 00:25:25,190
+We spend a lot of time doing presentations and meetings, so how can I handle everything?
+
+290
+00:25:25,370 --> 00:25:27,630
+I can do that. It's not a problem.
+
+291
+00:25:27,630 --> 00:25:57,240
+Yeah. It's very strange, but that's just, it's just here. That's, you know, before this, in my previous life, I was an oil and gas, I was a fracking, and actually, the guys who would go to school to do petroleum tech, it would be two years, they would come out, and they would have a technical understanding of how things work.
+
+292
+00:25:57,240 --> 00:26:06,650
+but then the highest I guess the highest paying the top would be was you do the
+
+293
+00:26:06,650 --> 00:26:23,190
+work and then you go out and you start selling products and I got to see the same thing where guys say no I'm not a sales person I don't like talking to people I don't like to go for lunches and presentations and drinking and I don't have to
+
+294
+00:26:23,190 --> 00:26:26,770
+Just want to design. You guys can find someone else.
+
+295
+00:26:26,910 --> 00:26:30,630
+But the issue with finding someone else is they don't have that technical understanding
+
+296
+00:26:31,330 --> 00:26:32,650
+of what the customer needs.
+
+297
+00:26:34,010 --> 00:26:36,150
+People always say, I'll give back to you.
+
+298
+00:26:36,230 --> 00:26:38,730
+I don't want you to give back. I want you to give me an answer right now.
+
+299
+00:26:39,530 --> 00:26:40,470
+So it's that.
+
+300
+00:26:43,710 --> 00:26:47,430
+Cool. Your resume seems very good.
+
+301
+00:26:47,790 --> 00:26:51,180
+Do you have any more issues?
+
+302
+00:26:51,180 --> 00:26:58,780
+issues so the position would be somewhat hybrid okay you know we would want you to
+
+303
+00:26:58,780 --> 00:27:03,300
+obviously be here in a few days especially in the beginning yeah you know in the beginning
+
+304
+00:27:03,300 --> 00:27:10,980
+because we want you to see what uh because we have we have the you did ask the questions
+
+305
+00:27:10,980 --> 00:27:18,820
+but you know we have the ability department where we have this app we got drivers
+
+306
+00:27:18,820 --> 00:27:26,260
+is internal information. That information sometimes is garbage, you know, and that system
+
+307
+00:27:26,800 --> 00:27:35,770
+doesn't communicate with our tracking software that we use to dispatch trucks and imports
+
+308
+00:27:35,770 --> 00:27:43,170
+and do AP and inventory. It's its own standalone system. So there's a manual there people have
+
+309
+00:27:43,170 --> 00:27:45,210
+I have to download, look.
+
+310
+00:27:48,120 --> 00:27:49,600
+Mistakes here, potentially.
+
+311
+00:27:50,460 --> 00:27:52,500
+Mistakes here, from here to here.
+
+312
+00:27:52,680 --> 00:27:55,160
+And then, of course, it's a mining process.
+
+313
+00:27:55,440 --> 00:27:57,800
+So we have a group of girls in the Philippines
+
+314
+00:27:59,490 --> 00:28:03,470
+actually just download tickets, PDF, and go through them.
+
+315
+00:28:03,770 --> 00:28:04,650
+Check, check, check.
+
+316
+00:28:05,430 --> 00:28:09,640
+The work is good, but there'd be mistakes after.
+
+317
+00:28:09,920 --> 00:28:13,440
+And also, sometimes the scaling becomes a problem.
+
+318
+00:28:13,440 --> 00:28:20,580
+you know when things get easier they fall behind and it's like well you know you really shouldn't
+
+319
+00:28:20,580 --> 00:28:27,180
+be we're scared to get busier because we understand that if things get easier then you fall behind
+
+320
+00:28:27,180 --> 00:28:35,300
+you know more mistakes delays so those that's a silo there so then you have the repair
+
+321
+00:28:35,300 --> 00:28:41,200
+maintenance department where we have the same kind of system where drivers will enter issues
+
+322
+00:28:41,200 --> 00:28:49,800
+and there's somebody there kind of working, and then they take, the mechanics will pick up the job, will do it, and then there's a money, you know,
+
+323
+00:28:51,300 --> 00:28:57,530
+there's where they download PDF and they put information in us, in our arsenal.
+
+324
+00:28:58,670 --> 00:29:02,830
+So, for you to understand flow, you have to be here.
+
+325
+00:29:02,930 --> 00:29:03,610
+Oh yeah, for sure.
+
+326
+00:29:03,610 --> 00:29:09,570
+and actually like to watch this part and this part and the same thing with a lot of copy paste
+
+327
+00:29:09,570 --> 00:29:14,400
+and that shouldn't be happening, it should be just like a computer, just click and then
+
+328
+00:29:14,400 --> 00:29:19,440
+so that and then there's a Lexi here, she's got a thousand spreadsheets man.
+
+329
+00:29:19,580 --> 00:29:26,320
+Yes, I have a question. If I have nothing in place for HR, no software that we use to track
+
+330
+00:29:26,320 --> 00:29:31,300
+because I recruit drive company drivers like crazy, I want to track everything, I want to track
+
+331
+00:29:32,510 --> 00:29:35,650
+the drivers coming in, their experience, their tickets, all of that.
+
+332
+00:29:35,730 --> 00:29:40,070
+Is that something that can be built without purchasing a whole separate system?
+
+333
+00:29:40,250 --> 00:29:44,010
+Oh yeah, for sure. We can build something specific for what you need.
+
+334
+00:29:44,230 --> 00:29:48,070
+And we can integrate all the spreadsheets that you have with that system.
+
+335
+00:29:48,190 --> 00:29:54,830
+So let's say you have an easy page that you can see all the information that comes from the spreadsheets.
+
+336
+00:29:54,830 --> 00:29:59,090
+So you don't have to touch the spreadsheets again, just the system space.
+
+337
+00:30:00,130 --> 00:30:04,630
+So I could, if I just put a wish list, this is what I want my system to do, it would be...
+
+338
+00:30:04,630 --> 00:30:11,030
+And basically that's why he would come and sit down with your team.
+
+339
+00:30:11,170 --> 00:30:13,750
+She has a team. She's the only one who's got a team here.
+
+340
+00:30:15,510 --> 00:30:16,410
+Bill's got a team.
+
+341
+00:30:16,770 --> 00:30:17,170
+Yeah.
+
+342
+00:30:18,210 --> 00:30:26,170
+Yeah, so he would sit down, and I'm sure everybody on the team would have some kind of seat.
+
+343
+00:30:26,170 --> 00:30:30,290
+Yeah, I want everyone to be able to see what's going on.
+
+344
+00:30:30,370 --> 00:30:34,070
+Right now, we're literally writing on a whiteboard in my office, me and my coordinator.
+
+345
+00:30:34,470 --> 00:30:36,470
+I love the whiteboard. I love the whiteboard.
+
+346
+00:30:37,870 --> 00:30:39,890
+Teresa's standing there with her little eraser.
+
+347
+00:30:41,310 --> 00:30:45,910
+I'm excited about somebody walking
+
+348
+00:30:47,180 --> 00:30:48,840
+because maybe you're not nice to them.
+
+349
+00:30:50,510 --> 00:30:53,170
+Yeah, honestly, sabotage.
+
+350
+00:30:54,770 --> 00:30:57,450
+Do you take a picture of it?
+
+351
+00:30:59,490 --> 00:31:00,990
+You know how we know this?
+
+352
+00:31:01,110 --> 00:31:05,630
+So before, we had to design a dispatch board.
+
+353
+00:31:05,970 --> 00:31:09,310
+So all the softwares we have, we have to hire people from outside.
+
+354
+00:31:10,010 --> 00:31:13,490
+But it's always been like, we've got this issue, we design it.
+
+355
+00:31:14,300 --> 00:31:17,540
+So we used to have a dispatch board.
+
+356
+00:31:17,800 --> 00:31:20,420
+And it was basically the same thing, just a board.
+
+357
+00:31:20,420 --> 00:31:28,020
+you just you know magnets yeah and then guys will get mad or somebody would a heavy guy walking in
+
+358
+00:31:28,020 --> 00:31:35,080
+i've seen it one guy like 400 pounds comes up is there and he's having a flow and then
+
+359
+00:31:35,080 --> 00:31:49,100
+it could happen i mean we've got all the info on the computer like in in our calendar we use that
+
+360
+00:31:49,760 --> 00:31:53,820
+heavily as well, but for someone to come in and erase it, Teresa would be furious.
+
+361
+00:31:55,400 --> 00:32:02,060
+Okay, if you would, I put together a small table with that process to get information from the
+
+362
+00:32:02,060 --> 00:32:05,060
+TT and cases that, if you have some time.
+
+363
+00:32:05,400 --> 00:32:07,060
+Yeah, yeah, you want to wrap up?
+
+364
+00:32:07,260 --> 00:32:07,920
+Yeah, sure.
+
+365
+00:32:09,260 --> 00:32:09,900
+Simple one.
+
+366
+00:32:10,280 --> 00:32:11,680
+Do you want to see it?
+
+367
+00:32:12,200 --> 00:32:12,600
+Yes.
+
+368
+00:32:13,060 --> 00:32:16,080
+That's why I asked people to bring their computers with me and show us.
+
+369
+00:32:28,480 --> 00:33:09,500
+okay just this is a simple concept demo just to show the workflow so let's say we have to
+
+370
+00:33:09,500 --> 00:33:15,680
+process one ticket and from in a real environment the ticket will come from an operational system
+
+371
+00:33:15,680 --> 00:33:23,340
+yeah so let's take this one the first step is extract the information and create a structured
+
+372
+00:33:23,340 --> 00:33:30,180
+data so now we have the structured data for one ticket and then the next step is
+
+373
+00:33:30,180 --> 00:33:36,140
+validate the ticket then we can see that everything match so if everything match
+
+374
+00:33:36,140 --> 00:33:45,940
+is ready for invoicing okay so let's try a different one so extract
+
+375
+00:33:47,420 --> 00:33:52,820
+information okay let's validate against the dispatch information so now I see
+
+376
+00:33:52,820 --> 00:33:57,580
+there's a review required because dispatch, there's a difference in quantity.
+
+377
+00:33:57,940 --> 00:34:00,640
+So that's the process that we can do.
+
+378
+00:34:00,900 --> 00:34:06,460
+And I wouldn't expect someone to run the tickets one by one.
+
+379
+00:34:06,660 --> 00:34:13,000
+The process would run automatically in the background, but then the operations team can
+
+380
+00:34:13,000 --> 00:34:14,600
+use a dashboard like this.
+
+381
+00:34:14,900 --> 00:34:21,120
+So all the items that they need to review is there, but all that match is ready and
+
+382
+00:34:21,120 --> 00:34:21,960
+ready for invoice.
+
+383
+00:34:21,960 --> 00:34:28,680
+So, this is just a concept to show the workflow that we can create and help with the process.
+
+384
+00:34:29,280 --> 00:34:35,140
+It will run all automatically, and when you get something to review, maybe it will send
+
+385
+00:34:35,140 --> 00:34:40,960
+a notification so people know that they have to look into this specific ticketing, so that's
+
+386
+00:34:40,960 --> 00:34:41,220
+the idea.
+
+387
+00:34:43,000 --> 00:34:45,140
+So, what is a bridge?
+
+388
+00:34:45,140 --> 00:34:52,160
+how do you how do you if if it's already for invoice here how do you connect it
+
+389
+00:34:52,160 --> 00:34:57,600
+to another software where you grab that information because if the dispatch
+
+390
+00:34:57,600 --> 00:35:01,700
+information will come in in the same kind of format where it doesn't pick up
+
+391
+00:35:01,700 --> 00:35:07,820
+from here you go in here delivery time how much and how much money and everything
+
+392
+00:35:09,280 --> 00:35:14,380
+how do you get it now to grab that information and then put into different
+
+393
+00:35:14,380 --> 00:35:20,160
+software okay usually using API but if it's by API is not available then regular
+
+394
+00:35:20,160 --> 00:35:27,540
+code but we can build bridge to connect system yeah so that's a good comment
+
+395
+00:35:27,540 --> 00:35:33,820
+because the software we use now it's called Axon it's one of the a lot of
+
+396
+00:35:33,820 --> 00:35:39,580
+tracking companies use it but it's it's a Saskatchewan company and they are very
+
+397
+00:35:39,580 --> 00:35:44,860
+slow at keeping up with all the stuff that happening so one of the things
+
+398
+00:35:44,860 --> 00:35:49,360
+we've been asking them is an access to API so that we can put information in
+
+399
+00:35:49,360 --> 00:35:53,300
+the system or take our information system and they have been very reluctant
+
+400
+00:35:53,300 --> 00:35:58,860
+and what they say is they you can automate report from the system which
+
+401
+00:35:58,860 --> 00:36:02,440
+you can which we have you know say why don't you just automate these reports
+
+402
+00:36:03,080 --> 00:36:08,760
+from the system and they can just go wherever you want you know but that's
+
+403
+00:36:09,150 --> 00:36:16,130
+information out in here getting everything in so so we're talking to
+
+404
+00:36:16,130 --> 00:36:20,590
+them we actually I actually said you know if you guys don't give us access we
+
+405
+00:36:20,590 --> 00:36:25,410
+will start looking for yeah sure you need that another software's and so they
+
+406
+00:36:25,410 --> 00:36:30,850
+say they're supposed to have something ready in terms of API by end of
+
+407
+00:36:30,850 --> 00:36:36,910
+September so so I haven't reached out but maybe they can give us that yeah
+
+408
+00:36:36,910 --> 00:36:41,470
+Yeah but that's the point to connect to using API or we can bridge some bridge
+
+409
+00:36:41,470 --> 00:36:46,830
+sometimes we can access the database so from there I can get the information see
+
+410
+00:36:46,830 --> 00:36:52,490
+if that is a way to connect and send information. Okay that's pretty cool.
+
+411
+00:36:52,710 --> 00:37:05,510
+Yeah just a concept idea. So since we've never had an IT guy here or a computer guy, if you come
+
+412
+00:37:05,510 --> 00:37:11,990
+in here you become that guy okay and you are the the master of the universe like you are the guy
+
+413
+00:37:11,990 --> 00:37:18,250
+who called for everything okay you know because somebody you know they can't get into that 360
+
+414
+00:37:19,850 --> 00:37:26,090
+you're the guy yeah can you help us please so i see you know um like tech support side like
+
+415
+00:37:26,090 --> 00:37:35,830
+the tech support our tech support sucks yeah well for that i will create a ai bot okay to answer
+
+416
+00:37:35,830 --> 00:37:43,590
+the common crash yes yes yes yes yeah what do you know about about AI bots in
+
+417
+00:37:43,590 --> 00:37:51,770
+in a phone systems I tried some workflows with call okay so someone call
+
+418
+00:37:51,770 --> 00:37:58,650
+and you you have AI just answering that call it's great let's say just to book
+
+419
+00:37:58,650 --> 00:38:03,790
+an appointment for something simple it's great okay yeah so I did something yeah
+
+420
+00:38:03,790 --> 00:38:07,170
+because we have a we get a lot of phone calls here tons of phone calls we're
+
+421
+00:38:07,170 --> 00:38:14,860
+actually talking to our ring central which is a kind of a what do you call
+
+422
+00:38:14,860 --> 00:38:21,620
+voice over voice over IP yeah cuz we when we have cell phones and you know
+
+423
+00:38:21,620 --> 00:38:26,680
+sometimes it's just too much yeah yeah okay
+
+424
+00:38:28,580 --> 00:38:34,340
+money where do you want to be so based on my experience I'm looking for 100
+
+425
+00:38:34,340 --> 00:38:40,120
+140,000 a year, plus the benefits that you listed in the job listing.
+
+426
+00:38:40,440 --> 00:38:41,780
+What are the benefits?
+
+427
+00:38:43,310 --> 00:38:43,870
+Benefits?
+
+428
+00:38:43,950 --> 00:38:44,130
+Yeah.
+
+429
+00:38:44,290 --> 00:38:47,430
+They come into play after three months probationary period.
+
+430
+00:38:47,430 --> 00:38:48,250
+Okay, yeah, sure.
+
+431
+00:38:49,230 --> 00:38:56,190
+They are just standard across-the-board benefits, health, extended health, dental, vision.
+
+432
+00:38:57,170 --> 00:39:02,970
+After a year, you would also get an increase in per minutes and a health spending account.
+
+433
+00:39:02,970 --> 00:39:06,830
+It starts at $250 and every year increases by $250 after that.
+
+434
+00:39:07,070 --> 00:39:07,410
+Okay.
+
+435
+00:39:07,470 --> 00:39:10,570
+And the benefits just for me or for the entire family?
+
+436
+00:39:10,850 --> 00:39:11,890
+For your family as well.
+
+437
+00:39:11,890 --> 00:39:12,190
+Okay.
+
+438
+00:39:12,290 --> 00:39:12,790
+Great.
+
+439
+00:39:13,210 --> 00:39:13,550
+Yeah.
+
+440
+00:39:13,630 --> 00:39:14,030
+Okay.
+
+441
+00:39:14,890 --> 00:39:15,410
+Perfect.
+
+442
+00:39:16,530 --> 00:39:17,730
+Yeah, I got no other questions.
+
+443
+00:39:18,110 --> 00:39:19,710
+I got no other questions either.
+
+444
+00:39:20,050 --> 00:39:21,190
+Do you have questions for us?
+
+445
+00:39:21,450 --> 00:39:22,270
+Should we start?
+
+446
+00:39:24,880 --> 00:39:25,400
+Yeah.
+
+447
+00:39:26,460 --> 00:39:30,100
+We have, how many more do we have?
+
+448
+00:39:30,900 --> 00:39:31,780
+More interviews?
+
+449
+00:39:32,040 --> 00:39:32,940
+Yeah, we've done what?
+
+450
+00:39:32,940 --> 00:39:38,640
+Oh, yeah, there was four yesterday one today and that that's okay. Yeah, so we'll be making decision basically
+
+451
+00:39:40,260 --> 00:39:40,860
+Mondays
+
+452
+00:39:49,440 --> 00:39:51,880
+Okay, yeah cool
+
+453
+00:40:03,400 --> 00:40:04,040
+Polytechnic.
+
+454
+00:40:05,300 --> 00:40:39,590
+Makes you get a competition out. See this office?
+
+455
+00:40:41,010 --> 00:40:41,830
+Ballad yourself.

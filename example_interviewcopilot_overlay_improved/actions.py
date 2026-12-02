@@ -143,6 +143,7 @@ class ActionService:
                     "context_inspector": context_inspector,
                     "label": ACTION_LABELS.get(action_type, action_type),
                     "response_mode": response_mode,
+                    "auto": bool(payload.get("auto")),
                 }
             )
 
@@ -511,7 +512,9 @@ class ActionService:
         lines = [re.sub(r"\s+", " ", row["text"]).strip() for row in rows]
         lines = [line for line in lines if line]
 
-        head = re.sub(r"\s+", " ", source_text or "").strip()[:60]
+        # The selection can span several rows, so look for its first sentence, not for a long prefix.
+        normalized = re.sub(r"\s+", " ", source_text or "").strip()
+        head = re.split(r"(?<=[.!?])\s+", normalized)[0][:60] if normalized else ""
         before = lines
         if head:
             for index in range(len(lines) - 1, -1, -1):

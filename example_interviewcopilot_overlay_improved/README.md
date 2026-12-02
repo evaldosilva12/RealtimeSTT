@@ -36,6 +36,32 @@ Backend setup: see `requirements.txt` (torch must be the `cu121` build).
 - `Ctrl+Shift+P`: toggle click pass-through.
 - `Ctrl+Shift+C`: focus/open control window.
 - `Ctrl+Shift+L`: lock/unlock overlay movement and resize.
+- `Ctrl+Shift+1`: Answer (last 4 transcript items). Works in pass-through mode.
+- `Ctrl+Shift+2`: Quick answer.
+- `Ctrl+Shift+3`: clear the current answer (cancels it if still running).
+- `Ctrl+Shift+4`: question to ask the interviewer.
+- `Ctrl+Shift+Up` / `Ctrl+Shift+Down`: scroll a long answer.
+- `Ctrl+Shift+5`: one sentence per line (easier to read aloud).
+- `Ctrl+Shift+6` / `Ctrl+Shift+7`: smaller / larger answer text (14-24 px, remembered).
+- `Ctrl+Shift+8`: auto draft on/off (also the "Auto" button in the overlay).
+- `Ctrl+Shift+9`: show the previous answer (the last 5 are kept; press again to go further back).
+
+Auto draft (off by default, remembered): when the interviewer has been quiet for
+about 1.4 s, the overlay asks for an answer by itself. The model decides if a
+question was asked; if not, nothing changes on screen and that speech is kept
+for the next draft. A draft appears only when it is ready, so what you are
+reading is not rewritten while it streams. Any manual action (Answer, Quick,
+Ask, a card click) cancels the draft in progress. Only the overlay drafts, so
+the control window never duplicates requests.
+
+Answer covers what the interviewer said since the last answer was requested. If
+nothing new arrived, it answers the latest speech again. A reply of "no question
+yet" gives that speech back to the next Answer. A line above the answer shows
+which question it is for.
+
+A small dot next to the overlay title shows connection health (green ready,
+amber starting, red problem). Hover it for details. If a shortcut is already
+taken by another app, the dot turns amber and lists it.
 
 When pass-through or lock mode is enabled, a small always-clickable control
 strip appears near the overlay so those modes can be turned off with the mouse.

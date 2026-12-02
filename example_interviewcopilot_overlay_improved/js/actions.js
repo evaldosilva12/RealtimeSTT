@@ -1,18 +1,12 @@
 import { newestUtterances, state } from "./state.js";
 import { sendJson } from "./socket.js";
+import { answerFinished, isNoQuestion, sendAction } from "./answer.js";
 
 const responses = document.getElementById("responses");
 const pendingHistoryExports = new Map();
 
 export function requestAction(actionType, options = {}) {
-    const actionId = crypto.randomUUID();
-    const payload = {
-        type: "action.request",
-        action_id: actionId,
-        action_type: actionType,
-        ...options,
-    };
-    sendJson(payload);
+    return sendAction(actionType, options);
 }
 
 export function requestLastN(count, actionType = "answer_last_n", options = {}) {
@@ -25,6 +19,7 @@ export function handleActionEvent(event) {
         const card = document.createElement("article");
         card.className = "response-card running";
         card.id = `action-${event.action_id}`;
+        card.dataset.auto = event.auto ? "1" : "";
         card.innerHTML = `
             <div class="response-meta">
                 <span>${event.label || event.action_type || "Action"}</span>
@@ -156,7 +151,18 @@ export function handleActionEvent(event) {
             state.responses.set(event.action_id, current);
             card.classList.remove("running");
             card.querySelector(".cancel-response")?.remove();
-            card.querySelector(".response-body").textContent = current.text || "Completed, but no answer text was returned.";
+            const noQuestion = isNoQuestion(current.text);
+            card.classList.toggle("no-question", noQuestion);
+            card.querySelector(".response-body").textContent = noQuestion
+                ? "No question yet. Keep listening."
+                : current.text || "Completed, but no answer text was returned.";
+            answerFinished(event.action_id, current.text);
+            if (noQuestion && card.dataset.auto) {
+                // An automatic draft that found no question is only noise here.
+                card.remove();
+                state.responses.delete(event.action_id);
+                return;
+            }
             if (event.model_info?.provider && event.model_info?.model) {
                 const status = card.querySelector(".response-status");
                 status.hidden = false;
@@ -167,11 +173,15 @@ export function handleActionEvent(event) {
     }
 
     if (event.type === "action.cancelled") {
+        answerFinished(event.action_id, "", true);
         const card = document.getElementById(`action-${event.action_id}`);
         const current = state.responses.get(event.action_id) || { text: "" };
         current.cancelled = true;
         state.responses.set(event.action_id, current);
-        if (card) {
+        if (card && card.dataset.auto) {
+            card.remove();
+            state.responses.delete(event.action_id);
+        } else if (card) {
             card.classList.remove("running");
             card.classList.add("cancelled");
             card.querySelector(".cancel-response")?.remove();
@@ -181,6 +191,7 @@ export function handleActionEvent(event) {
     }
 
     if (event.type === "action.error") {
+        answerFinished(event.action_id, "", true);
         const card = document.getElementById(`action-${event.action_id}`) || document.createElement("article");
         if (!card.id) {
             card.id = `action-${event.action_id || crypto.randomUUID()}`;
@@ -264,7 +275,7 @@ function formatInterviewHistory() {
         .filter((line) => line !== "Q: ");
 
     const answerLines = [...state.responses.values()]
-        .filter((item) => item.text && item.text.trim() && !item.cancelled)
+        .filter((item) => item.text && item.text.trim() && !item.cancelled && !isNoQuestion(item.text))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
         .flatMap((item) => [
             `Q: ${normalizeForExport(item.sourceText || "(no source captured)")}`,

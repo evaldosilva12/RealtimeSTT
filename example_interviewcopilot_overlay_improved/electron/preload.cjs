@@ -15,4 +15,7 @@ contextBridge.exposeInMainWorld("interviewCopilot", {
   onOverlayState: (callback) => {
     ipcRenderer.on("overlay:state", (_event, state) => callback(state));
   },
+  onOverlayCommand: (callback) => {
+    ipcRenderer.on("overlay:command", (_event, command) => callback(command));
+  },
 });

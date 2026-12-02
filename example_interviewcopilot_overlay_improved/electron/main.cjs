@@ -14,6 +14,22 @@ let backendProcess = null;
 let passThrough = false;
 let overlayLocked = false;
 let overlayOpacity = 1;
+let failedShortcuts = [];
+
+// Global shortcuts that drive the overlay without touching the mouse (they also work in pass-through mode).
+const OVERLAY_COMMAND_SHORTCUTS = [
+  ["CommandOrControl+Shift+1", "answer"],
+  ["CommandOrControl+Shift+2", "quick"],
+  ["CommandOrControl+Shift+3", "clear"],
+  ["CommandOrControl+Shift+4", "ask"],
+  ["CommandOrControl+Shift+5", "toggle-lines"],
+  ["CommandOrControl+Shift+6", "font-down"],
+  ["CommandOrControl+Shift+7", "font-up"],
+  ["CommandOrControl+Shift+8", "toggle-auto"],
+  ["CommandOrControl+Shift+9", "history"],
+  ["CommandOrControl+Shift+Up", "scroll-up"],
+  ["CommandOrControl+Shift+Down", "scroll-down"],
+];
 
 function resolvePython() {
   const candidates = [
@@ -101,8 +117,8 @@ function createControlWindow() {
 
 function createOverlayWindow() {
   overlayWindow = new BrowserWindow({
-    width: 760,
-    height: 460,
+    width: 780,
+    height: 520,
     minWidth: 420,
     minHeight: 240,
     x: 80,
@@ -123,7 +139,6 @@ function createOverlayWindow() {
   });
 
   overlayWindow.setAlwaysOnTop(true, "screen-saver");
-  overlayWindow.setOpacity(overlayOpacity);
   overlayWindow.loadFile(path.join(APP_DIR, "overlay.html"));
   overlayWindow.on("move", positionPassControlWindow);
   overlayWindow.on("resize", positionPassControlWindow);
@@ -198,6 +213,7 @@ function emitOverlayState() {
     locked: overlayLocked,
     opacity: overlayOpacity,
     visible: Boolean(overlayWindow?.isVisible()),
+    failedShortcuts,
   });
   updatePassControlVisibility();
 }
@@ -223,10 +239,8 @@ function setOverlayLocked(value) {
 
 function setOverlayOpacity(value) {
   const parsed = Number(value);
+  // Only the background fades (CSS), so the text stays fully readable.
   overlayOpacity = Math.min(1, Math.max(0.35, Number.isFinite(parsed) ? parsed : 1));
-  if (overlayWindow && !overlayWindow.isDestroyed()) {
-    overlayWindow.setOpacity(overlayOpacity);
-  }
   emitOverlayState();
   return { passThrough, locked: overlayLocked, opacity: overlayOpacity };
 }
@@ -256,6 +270,21 @@ function registerShortcuts() {
     controlWindow.focus();
   });
   globalShortcut.register("CommandOrControl+Shift+L", () => setOverlayLocked(!overlayLocked));
+
+  failedShortcuts = [];
+  for (const [accelerator, command] of OVERLAY_COMMAND_SHORTCUTS) {
+    const ok = globalShortcut.register(accelerator, () => sendOverlayCommand(command));
+    if (!ok) {
+      failedShortcuts.push(accelerator);
+      console.warn(`Shortcut ${accelerator} (${command}) could not be registered; another app may own it.`);
+    }
+  }
+}
+
+function sendOverlayCommand(command) {
+  if (overlayWindow && !overlayWindow.isDestroyed()) {
+    overlayWindow.webContents.send("overlay:command", command);
+  }
 }
 
 app.whenReady().then(() => {
@@ -294,6 +323,7 @@ ipcMain.handle("overlay:get-state", () => ({
   locked: overlayLocked,
   opacity: overlayOpacity,
   visible: Boolean(overlayWindow?.isVisible()),
+  failedShortcuts,
 }));
 
 app.on("window-all-closed", () => {

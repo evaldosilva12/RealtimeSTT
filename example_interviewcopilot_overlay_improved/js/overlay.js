@@ -1,5 +1,6 @@
+import { answerFinished, isNoQuestion, requestAnswer, requestAnswerFor, sendAction } from "./answer.js";
 import { connectSocket, sendJson } from "./socket.js";
-import { newestUtterances, state } from "./state.js";
+import { newestUtterances, releaseAnswerMark, state } from "./state.js";
 
 const socketStatus = document.getElementById("socketStatus");
 const sttStatus = document.getElementById("sttStatus");
@@ -10,8 +11,174 @@ const partial = document.getElementById("partialTranscript");
 const activeResponse = document.getElementById("activeResponse");
 const responseStatus = document.getElementById("responseStatus");
 const responseBody = document.getElementById("responseBody");
+const responseQuestion = document.getElementById("responseQuestion");
+const autoToggle = document.getElementById("autoToggle");
 const mergeRecentButton = document.getElementById("mergeRecent");
 mergeRecentButton.disabled = true;
+
+const statusDot = document.getElementById("statusDot");
+
+// Connection health shown as a small dot, since the status pills are hidden in the overlay.
+const health = { ws: "connecting", stt: "starting", llm: "unknown", backend: "ok", failedShortcuts: [] };
+
+function renderHealth() {
+    const reasons = [];
+    let level = "ok";
+    const raise = (next) => {
+        const order = { ok: 0, warn: 1, error: 2 };
+        if (order[next] > order[level]) {
+            level = next;
+        }
+    };
+    if (health.ws !== "connected") {
+        raise(health.ws === "connecting" ? "warn" : "error");
+        reasons.push(`Connection ${health.ws}`);
+    }
+    if (health.backend !== "ok") {
+        raise("error");
+        reasons.push(`Backend ${health.backend}`);
+    }
+    if (health.stt !== "ready") {
+        raise("warn");
+        reasons.push(`Speech-to-text ${health.stt}`);
+    }
+    if (health.llm !== "configured") {
+        raise(health.llm === "missing_api_key" ? "error" : "warn");
+        reasons.push(`LLM ${health.llm}`);
+    }
+    if (health.failedShortcuts.length) {
+        raise("warn");
+        reasons.push(`Shortcuts not available: ${health.failedShortcuts.join(", ")}`);
+    }
+    statusDot.className = `status-dot status-dot-${level}`;
+    statusDot.title = reasons.length ? reasons.join(". ") : "All systems ready";
+}
+
+// Reading preferences, kept between runs. The font shrinks (down to FONT_MIN) until the answer fits.
+const FONT_MIN = 14;
+const FONT_LIMIT = 24;
+const prefs = { font: 18, lines: false, auto: false };
+try {
+    Object.assign(prefs, JSON.parse(localStorage.getItem("overlayReadingPrefs") || "{}"));
+} catch {
+    // keep defaults
+}
+prefs.font = Math.min(FONT_LIMIT, Math.max(FONT_MIN, Number(prefs.font) || 18));
+let currentFont = prefs.font;
+let renderedText = "";
+
+function savePrefs() {
+    try {
+        localStorage.setItem("overlayReadingPrefs", JSON.stringify(prefs));
+    } catch {
+        // storage unavailable
+    }
+}
+
+function resetFont() {
+    currentFont = prefs.font;
+    responseBody.style.fontSize = `${currentFont}px`;
+}
+
+function fitResponse() {
+    while (currentFont > FONT_MIN && activeResponse.scrollHeight > activeResponse.clientHeight + 1) {
+        currentFont -= 1;
+        responseBody.style.fontSize = `${currentFont}px`;
+    }
+}
+
+function refreshResponse() {
+    setResponseText(renderedText);
+    resetFont();
+    fitResponse();
+}
+
+// Paragraphs are separate blocks with a small gap (a blank line would waste a full line of height).
+// With "lines" on, every sentence also starts on its own line, which is easier to follow when reading aloud.
+function setResponseText(text) {
+    renderedText = String(text);
+    const paragraphs = renderedText.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+    responseBody.replaceChildren(...paragraphs.map((part) => {
+        const paragraph = document.createElement("p");
+        if (prefs.lines) {
+            for (const sentence of part.split(/(?<=[.!?])\s+/)) {
+                const line = document.createElement("span");
+                line.className = "sentence";
+                line.textContent = sentence;
+                paragraph.appendChild(line);
+            }
+        } else {
+            paragraph.textContent = part;
+        }
+        return paragraph;
+    }));
+}
+
+// A short line above the answer: which question it is for.
+const ACTION_PREFIX = {
+    ask_question: "Asking back",
+    clarify: "Clarifying",
+    improve_answer: "Improved",
+    give_example: "Example",
+    push_back: "Concern",
+};
+
+function pickQuestion(text) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) {
+        return "";
+    }
+    const sentences = clean.split(/(?<=[.!?])\s+/);
+    const asked = [...sentences].reverse().find((sentence) => sentence.includes("?"));
+    const pick = asked || sentences[sentences.length - 1];
+    return pick.length > 160 ? `${pick.slice(0, 157)}...` : pick;
+}
+
+function questionLabel(event) {
+    const question = pickQuestion(event.source_text);
+    return question ? `${ACTION_PREFIX[event.action_type] || "Q"}: ${question}` : "";
+}
+
+let currentLabel = "";
+
+function showQuestion(event) {
+    currentLabel = questionLabel(event);
+    responseQuestion.hidden = !currentLabel;
+    responseQuestion.textContent = currentLabel;
+}
+
+// The last answers, newest first, so an answer that was replaced can be brought back.
+const HISTORY_MAX = 5;
+const history = [];
+let historyIndex = 0;
+
+function remember(label, text) {
+    history.unshift({ label, text });
+    history.length = Math.min(history.length, HISTORY_MAX);
+    historyIndex = 0;
+}
+
+function showHistoryEntry(index) {
+    const entry = history[index];
+    if (!entry) {
+        return;
+    }
+    historyIndex = index;
+    currentLabel = entry.label;
+    activeResponse.className = "active-response";
+    responseQuestion.hidden = !entry.label;
+    responseQuestion.textContent = index ? `Earlier ${index}/${history.length - 1} - ${entry.label}` : entry.label;
+    setResponseText(entry.text);
+    activeResponse.scrollTop = 0;
+    resetFont();
+    fitResponse();
+}
+
+function showAnswerState(text) {
+    const noQuestion = isNoQuestion(text);
+    activeResponse.classList.toggle("no-question", noQuestion);
+    return noQuestion;
+}
 
 let livePreview = null;
 let activeActionId = null;
@@ -23,18 +190,112 @@ function setPill(element, text, mode = "") {
 }
 
 function requestAction(actionType, options = {}) {
-    const actionId = crypto.randomUUID();
-    sendJson({
-        type: "action.request",
-        action_id: actionId,
-        action_type: actionType,
-        ...options,
-    });
+    return sendAction(actionType, options);
 }
 
 function requestLastN(count, actionType = "answer_last_n", options = {}) {
     const text = newestUtterances(count).map((item) => item.text).join(" ");
-    requestAction(actionType, { count, text, ...options });
+    return requestAction(actionType, { count, text, ...options });
+}
+
+// ---- Auto draft: answer by itself once the interviewer has stopped talking.
+// Partial and final transcript events keep pushing the timer back, so it only fires after a quiet moment.
+// A draft is shown only when it is ready, and a "no question yet" reply changes nothing on screen.
+const AUTO_SETTLE_MS = 1400;
+const auto = { timer: null, actionId: null, buffer: "", label: "", again: false };
+
+function renderAutoToggle() {
+    autoToggle.textContent = prefs.auto ? "Auto: on" : "Auto: off";
+    autoToggle.classList.toggle("is-on", prefs.auto);
+    autoToggle.classList.toggle("is-busy", Boolean(auto.actionId));
+}
+
+function scheduleAuto() {
+    if (!prefs.auto) {
+        return;
+    }
+    clearTimeout(auto.timer);
+    auto.timer = setTimeout(runAuto, AUTO_SETTLE_MS);
+}
+
+function runAuto() {
+    auto.timer = null;
+    if (!prefs.auto) {
+        return;
+    }
+    if (auto.actionId || activeResponse.classList.contains("running")) {
+        auto.again = true;
+        return;
+    }
+    const actionId = requestAnswer({ onlyNew: true, auto: true });
+    if (!actionId) {
+        return;
+    }
+    auto.actionId = actionId;
+    auto.buffer = "";
+    auto.label = "";
+    renderAutoToggle();
+}
+
+function finishAuto() {
+    auto.actionId = null;
+    renderAutoToggle();
+    if (auto.again) {
+        auto.again = false;
+        scheduleAuto();
+    }
+}
+
+// Any manual request wins: give the speech back to it and drop the draft that was in flight.
+function cancelAuto() {
+    clearTimeout(auto.timer);
+    auto.timer = null;
+    auto.again = false;
+    if (auto.actionId) {
+        releaseAnswerMark(auto.actionId);
+        sendJson({ type: "action.cancel", action_id: auto.actionId });
+        auto.actionId = null;
+        renderAutoToggle();
+    }
+}
+
+function handleAutoEvent(event) {
+    if (event.type === "action.requested") {
+        auto.label = questionLabel(event);
+    } else if (event.type === "action.reset") {
+        auto.buffer = "";
+    } else if (event.type === "action.delta") {
+        auto.buffer += event.delta;
+    } else if (event.type === "action.completed") {
+        const text = (event.response || auto.buffer || "").trim();
+        answerFinished(event.action_id, text);
+        if (text && !isNoQuestion(text)) {
+            remember(auto.label ? `Auto - ${auto.label}` : "Auto", text);
+            showHistoryEntry(0);
+        }
+        finishAuto();
+    } else if (event.type === "action.cancelled" || event.type === "action.error") {
+        answerFinished(event.action_id, "", true);
+        finishAuto();
+    }
+}
+
+function manual(callback) {
+    return (...args) => {
+        cancelAuto();
+        return callback(...args);
+    };
+}
+
+function toggleAuto() {
+    prefs.auto = !prefs.auto;
+    savePrefs();
+    if (!prefs.auto) {
+        cancelAuto();
+    } else {
+        scheduleAuto();
+    }
+    renderAutoToggle();
 }
 
 function requestMergeLatestWithPrevious() {
@@ -57,6 +318,8 @@ function handleEvent(event) {
     }
 
     if (event.type === "client.socket") {
+        health.ws = event.status;
+        renderHealth();
         setPill(
             socketStatus,
             event.status === "connected" ? "WS connected" : "WS disconnected",
@@ -66,6 +329,13 @@ function handleEvent(event) {
     }
 
     if (event.type === "connection.status") {
+        if (event.stt) {
+            health.stt = event.stt;
+        }
+        if (event.llm) {
+            health.llm = event.llm;
+        }
+        renderHealth();
         if (event.stt) {
             setPill(sttStatus, `STT ${event.stt}`, event.stt === "ready" ? "status-ok" : "status-warn");
         }
@@ -81,11 +351,13 @@ function handleEvent(event) {
 
     if (event.type === "transcript.partial") {
         renderPartial(event);
+        scheduleAuto();
         return;
     }
 
     if (event.type === "transcript.final") {
         renderFinal(event);
+        scheduleAuto();
         return;
     }
 
@@ -160,7 +432,7 @@ function applyTranscriptDelete(event) {
 }
 
 function renderTimeline() {
-    const finals = sortedFinalUtterances().slice(0, 5);
+    const finals = sortedFinalUtterances().slice(0, 2);
     const items = livePreview ? [livePreview, ...finals] : finals;
     mergeRecentButton.disabled = sortedFinalUtterances().length < 2;
     timeline.innerHTML = "";
@@ -173,10 +445,7 @@ function renderTimeline() {
         text.className = "utterance-text";
         text.textContent = item.text;
         card.appendChild(text);
-        card.addEventListener("click", () => requestAction("answer_as_me", {
-            text: item.text,
-            utterance_id: item.utterance_id,
-        }));
+        card.addEventListener("click", () => manual(requestAnswerFor)(item));
         timeline.appendChild(card);
     }
 }
@@ -188,13 +457,21 @@ function sortedFinalUtterances() {
 }
 
 function handleActionEvent(event) {
+    if (event.action_id && event.action_id === auto.actionId) {
+        handleAutoEvent(event);
+        return;
+    }
+
     if (event.type === "action.requested") {
         activeActionId = event.action_id;
         activeResponseText = "";
         responseStatus.hidden = true;
         responseStatus.textContent = "";
-        responseBody.textContent = "Thinking...";
+        setResponseText("Thinking...");
+        showQuestion(event);
         activeResponse.className = "active-response running";
+        activeResponse.scrollTop = 0;
+        resetFont();
         return;
     }
 
@@ -206,32 +483,59 @@ function handleActionEvent(event) {
 
     if (event.type === "action.reset" && event.action_id === activeActionId) {
         activeResponseText = "";
-        responseBody.textContent = "Retrying with fallback...";
+        setResponseText("Retrying with fallback...");
         return;
     }
 
     if (event.type === "action.delta" && event.action_id === activeActionId) {
         activeResponseText += event.delta;
-        responseBody.textContent = activeResponseText;
+        if (isNoQuestion(activeResponseText) || /^\(No$/.test(activeResponseText.trim())) {
+            return;
+        }
+        setResponseText(activeResponseText);
+        fitResponse();
         return;
     }
 
     if (event.type === "action.completed" && event.action_id === activeActionId) {
         activeResponseText = (event.response || activeResponseText || "").trim();
-        responseBody.textContent = activeResponseText || "Completed, but no answer text was returned.";
         activeResponse.className = "active-response";
+        answerFinished(event.action_id, activeResponseText);
+        if (showAnswerState(activeResponseText)) {
+            responseQuestion.hidden = true;
+            setResponseText("Listening... no question yet.");
+            resumeAutoIfWaiting();
+            return;
+        }
+        setResponseText(activeResponseText || "Completed, but no answer text was returned.");
+        fitResponse();
+        if (activeResponseText) {
+            remember(currentLabel, activeResponseText);
+        }
+        resumeAutoIfWaiting();
         return;
     }
 
     if (event.type === "action.cancelled" && event.action_id === activeActionId) {
-        responseBody.textContent = activeResponseText || event.message || "Cancelled.";
+        answerFinished(event.action_id, "", true);
+        setResponseText(activeResponseText || event.message || "Cancelled.");
         activeResponse.className = "active-response";
+        resumeAutoIfWaiting();
         return;
     }
 
     if (event.type === "action.error") {
-        responseBody.textContent = event.message || "Action failed.";
+        answerFinished(event.action_id, "", true);
+        setResponseText(event.message || "Action failed.");
         activeResponse.className = "active-response error";
+        resumeAutoIfWaiting();
+    }
+}
+
+function resumeAutoIfWaiting() {
+    if (auto.again && !auto.actionId) {
+        auto.again = false;
+        scheduleAuto();
     }
 }
 
@@ -273,19 +577,69 @@ function compactLiveText(text) {
     return normalized.length <= 360 ? normalized : `...${normalized.slice(-360)}`;
 }
 
+function clearResponse() {
+    if (activeResponse.classList.contains("running") && activeActionId) {
+        sendJson({ type: "action.cancel", action_id: activeActionId });
+    }
+    activeActionId = null;
+    activeResponseText = "";
+    responseStatus.hidden = true;
+    setResponseText("Waiting for transcript or an action.");
+    responseQuestion.hidden = true;
+    activeResponse.className = "active-response";
+    activeResponse.scrollTop = 0;
+    resetFont();
+}
+
+function handleOverlayCommand(command) {
+    if (command === "answer") {
+        manual(requestAnswer)();
+    } else if (command === "quick") {
+        manual(requestAnswer)({ quick: true });
+    } else if (command === "toggle-auto") {
+        toggleAuto();
+    } else if (command === "history") {
+        if (history.length > 1) {
+            showHistoryEntry((historyIndex + 1) % history.length);
+        }
+    } else if (command === "font-up" || command === "font-down") {
+        prefs.font = Math.min(FONT_LIMIT, Math.max(FONT_MIN, prefs.font + (command === "font-up" ? 1 : -1)));
+        savePrefs();
+        refreshResponse();
+    } else if (command === "toggle-lines") {
+        prefs.lines = !prefs.lines;
+        savePrefs();
+        refreshResponse();
+    } else if (command === "ask") {
+        manual(requestLastN)(1, "ask_question");
+    } else if (command === "clear") {
+        cancelAuto();
+        clearResponse();
+    } else if (command === "scroll-up" || command === "scroll-down") {
+        const direction = command === "scroll-up" ? -1 : 1;
+        activeResponse.scrollBy({ top: direction * activeResponse.clientHeight * 0.8 });
+    }
+}
+
 function renderOverlayState(stateUpdate) {
     if (!stateUpdate) {
         return;
+    }
+    if (typeof stateUpdate.opacity === "number") {
+        document.documentElement.style.setProperty("--bg-alpha", String(stateUpdate.opacity));
+    }
+    if (Array.isArray(stateUpdate.failedShortcuts)) {
+        health.failedShortcuts = stateUpdate.failedShortcuts;
+        renderHealth();
     }
     const mode = stateUpdate.passThrough ? "Pass-through" : "Interactive";
     const locked = stateUpdate.locked ? " locked" : "";
     setPill(modeStatus, `${mode}${locked}`, stateUpdate.passThrough ? "status-warn" : "status-ok");
 }
 
-document.getElementById("answerRecent").addEventListener("click", () => requestLastN(4, "answer_last_n"));
-document.getElementById("quickAnswerRecent").addEventListener("click", () => (
-    requestLastN(1, "answer_last_n", { response_mode: "quick" })
-));
+document.getElementById("answerRecent").addEventListener("click", () => manual(requestAnswer)());
+document.getElementById("quickAnswerRecent").addEventListener("click", () => manual(requestAnswer)({ quick: true }));
+autoToggle.addEventListener("click", toggleAuto);
 document.getElementById("clarifyRecent").addEventListener("click", () => (
     requestLastN(1, "clarify", { response_mode: "quick" })
 ));
@@ -297,8 +651,15 @@ document.getElementById("togglePassThrough").addEventListener("click", async () 
 });
 document.getElementById("hideOverlay").addEventListener("click", () => window.interviewCopilot?.toggleOverlay());
 
+window.addEventListener("resize", () => {
+    resetFont();
+    fitResponse();
+});
 window.interviewCopilot?.onOverlayState(renderOverlayState);
+window.interviewCopilot?.onOverlayCommand?.(handleOverlayCommand);
 window.interviewCopilot?.onBackendStatus((backend) => {
+    health.backend = backend.status === "stopped" || backend.status === "error" ? backend.status : "ok";
+    renderHealth();
     if (backend.status === "starting") {
         setPill(socketStatus, "Backend starting", "status-warn");
     }

@@ -1,0 +1,455 @@
+[00:00:05.830] Yeah, how was the morning?
+[00:00:14.570] Good, good morning.
+[00:00:17.340] Are you working right now?
+[00:00:20.040] No, no, I'm not working right now.
+[00:00:21.950] I'm staying in the house.
+[00:00:23.810] Okay, okay.
+[00:00:25.950] This looks like some kind of a contract you're doing for about two years, three years?
+[00:00:30.110] And then you just stopped, so what's up?
+[00:00:32.410] So, on the inside, it was a good time to stop.
+[00:00:35.410] The AI department was a success over there.
+[00:00:38.290] but then I would start not only with the technical side but also the sales side
+[00:00:43.710] and the sales side is not something that I enjoy most so we had some
+[00:00:50.430] conversations and we prepared a plan and now that we just complete some big
+[00:00:54.890] deliveries it was the best time to do that. Where are you from? Brazil.
+[00:01:04.530] We do business in Brazil, so we have this company, it's a transport company, but over there, there's a manufacturing business, we make sulfur, and so we export that, so we make sulfur, we make fertilizer, that's sulfur based, and so Brazil buys quite a bit.
+[00:01:31.390] Brazil, the farmers, and then we go to Chile, and then we go to Guatemala, so we spend a lot of time in our region there for the business, yeah.
+[00:01:43.490] That's great. Yeah, yeah, yeah. We go there every year. There's a conference that took place in Rio. I was there two years ago in Rio.
+[00:01:54.800] Brad Brown was the president of D.C., stole Mickey's, got us to, like, everywhere.
+[00:02:03.240] So how long have you been here?
+[00:02:05.700] Four years, since the recovery.
+[00:02:08.360] Well, it says you went to RBC, but you won't be going to RBC.
+[00:02:13.040] Sorry.
+[00:02:14.480] So you went to, uh, yeah, four years ago.
+[00:02:16.440] Yeah, yeah, RBC.
+[00:02:17.680] That was RBC.
+[00:02:18.960] When I went there, it was RBC.
+[00:02:21.680] And I refuse to call it RBC.
+[00:02:43.720] I don't think so no it was Concordia University College of
+[00:02:50.140] I was confusing it with Schuylkill, but there was one in Montreal, you know, next to McGill.
+[00:02:56.500] I thought there were a couple classes there back in 97, 98.
+[00:03:02.240] Oh really?
+[00:03:02.940] I didn't, I just designed one on one website and I just didn't really like it.
+[00:03:17.470] No, fair enough.
+[00:03:18.950] Do you still play or is that?
+[00:03:21.190] You know what, I have an understanding because back then, you know, most stuff were kind of dose-based, so, you know, I can give a command prompt and I can, you know, D-I-R and, you know, see the...
+[00:03:37.750] The base.
+[00:03:38.350] The base, yeah. I can delete things, which makes me dangerous.
+[00:03:43.270] Yeah, so my name is Abu. I'm the CEO here.
+[00:03:48.190] The legacy handles all the herring and ferry.
+[00:03:52.120] So the whole point of this is we're trying to find somebody to come in and help us out with our systems.
+[00:03:59.850] We have a lot of segmented, siloed programs that we've built over the years.
+[00:04:04.890] We need to have a system to communicate once in one decision making versus not just multiple.
+[00:04:21.490] And the position is, of course, is for the transport, but we have a busy group,
+[00:04:26.130] and so there's most likely the person who gets the position, they'll be looking for the hope.
+[00:04:34.850] Yeah, so you've been gaming here for a few years. What has been the good and the bad, and what's your...
+[00:04:51.200] So yeah, I have been working in technology for more than 15 years across software development, business systems, and technical delivery.
+[00:05:00.540] More recently, at 908 Engineering, I was focused in AI and automation.
+[00:05:06.720] Where is 908 Engineering?
+[00:05:08.660] Oh, it's right here.
+[00:05:09.700] Okay.
+[00:05:10.180] Yeah, right here.
+[00:05:11.040] And what kind of engineering did they do?
+[00:05:13.040] They designed mechanical and electrical vehicles.
+[00:05:16.760] Okay.
+[00:05:17.270] Just design.
+[00:05:18.320] Okay.
+[00:05:18.760] Yeah.
+[00:05:19.100] Okay.
+[00:05:19.700] And then you were developing the...
+[00:05:25.580] Automations, integrations, document process applications, operational systems.
+[00:05:30.140] It was a great opportunity to learn a lot.
+[00:05:33.920] It's 15 to 20 minutes to one minute per project.
+[00:05:37.840] Yeah, so they had a big problem. The engineer team
+[00:05:41.720] was doing a lot of manual tasks.
+[00:05:45.640] So when they create a new project, for example,
+[00:05:49.920] someone had to enter the same information in several places.
+[00:05:53.700] And also update the job list and notify all the people involved.
+[00:05:58.200] So, I build a workflow where the user just puts the information once, using Slack, the
+[00:06:04.000] communication app, and from there, the automation creates the required folders, sends all the
+[00:06:10.400] notifications of the day-to-day job leads, so the process went from about 15, 20 years
+[00:06:15.380] to one minute.
+[00:06:16.820] Wow.
+[00:06:17.260] That's good.
+[00:06:19.830] That's good.
+[00:06:21.050] Okay.
+[00:06:21.810] So then, so you were there for...
+[00:06:26.050] More than three years.
+[00:06:28.490] So you left it because?
+[00:06:31.070] Again, I was dealing with the technical side and sales side.
+[00:06:35.050] So, respecting your clients, because it was an only me department.
+[00:06:40.630] Yeah, that's what happened here.
+[00:06:43.090] Yeah, the sales is not the thing that I do the most.
+[00:06:48.210] Sales to external clients, so it's time to talk.
+[00:06:51.410] You don't like talking to people?
+[00:06:52.450] No, I like to talk, but not to save.
+[00:06:55.670] I like to find a problem, create a solution, help the user to adapt the solution, that's my point.
+[00:07:03.230] Ok, well that's good. So I guess then you automated the systems and it became like there was nothing for you to do after you...
+[00:07:14.170] To be honest, the department was a success, so we started to sell our solutions to extend our products.
+[00:07:21.810] They are an engineering company, they are an engineering company, but we started to sell to external buyers.
+[00:07:28.010] Which is kind of a, it goes with, I mean, it could go with engineering if you think about it.
+[00:07:33.740] Yeah.
+[00:07:34.120] You're designing someone's facility and then you throw in, hey, you know, we have a guy who can work on it.
+[00:07:39.860] Yeah, that's the point.
+[00:07:41.580] But then I had to handle it with everything, sales and technical side, so I prefer the technical side.
+[00:07:47.280] Okay, so one of the things that I'd like to ask people is when you come into an organization like this, we already have our software.
+[00:08:01.270] And these softwares, some of them, we built them in 2015, 2017. We have a group in India that keeps maintaining and patching things.
+[00:08:12.730] If you came in here, you would most likely, actually you would, have to work with the software and try to make them better in a sense.
+[00:08:22.790] How do you have to deal with that? Legacy programs that are now well documented.
+[00:08:28.810] Yeah, a lot. To be honest, a lot.
+[00:08:34.010] Most of my automation work has been about connecting existing systems
+[00:08:39.970] these things and also I designed it and developed it and used ERP software from scratch for
+[00:08:48.470] a company.
+[00:08:49.390] So you were full stop?
+[00:08:50.490] Yeah, full stop.
+[00:08:51.390] That's the point.
+[00:08:52.450] I can totally do that.
+[00:08:56.530] That's one of the biggest things.
+[00:09:00.350] Every time you meet a developer and you show them software that was built by someone else,
+[00:09:05.750] it's always a bunch of snakes.
+[00:09:07.310] It's just a mess.
+[00:09:08.930] Yeah, it's not easy to like, it's mostly messy, and they actually want to abandon this whole thing and start something fresh, but it's like, we need this to work, you know, so, yeah.
+[00:09:20.190] Okay, that's pretty good, that's pretty good.
+[00:09:23.410] So you said that you did or might have reduced repetitive manual work by approximately 37%.
+[00:09:30.250] How do you measure that? How do you measure this 37%?
+[00:09:36.970] How do you measure that? How do you walk in and be like, okay, this is...
+[00:09:46.050] How do you measure that?
+[00:09:47.530] Okay, by time, just to check how much time they spend doing that task
+[00:09:53.640] I'm asking now how much they can do at the same time, so that's why I can find that.
+[00:10:03.200] Okay, well that's pretty good.
+[00:10:08.840] People make these claims, you know, people say, I want in there, I need it just by 50%.
+[00:10:13.700] It's like, well, was there one person working there, and then one person got fired, and then they did all sorts of things.
+[00:10:19.880] I always like to know the metrics which people use to measure.
+[00:10:24.930] Yeah, I know what you mean.
+[00:10:27.030] So you're working in the setup you had for work.
+[00:10:30.750] Was this where you go in the office every day?
+[00:10:33.570] Oh, this was hybrid?
+[00:10:35.010] Hybrid.
+[00:10:36.130] I always, most part of the time, work from home.
+[00:10:39.130] Okay.
+[00:10:39.590] Just meetings.
+[00:10:40.470] I had to go to the office.
+[00:10:41.770] Yeah, yeah.
+[00:10:42.110] So it's good for me to hire people.
+[00:10:43.990] Okay.
+[00:10:44.750] And so with that, which one do you prefer better? Are you a group guy that you like to have all these people?
+[00:10:55.880] I prefer a mix.
+[00:10:59.040] I'm asking because here, we have never had this position. So this is going to be a one person department.
+[00:11:06.800] I see.
+[00:11:07.400] And it's just you.
+[00:11:09.860] Yeah, it's not a problem.
+[00:11:11.100] We can talk about this, but you are the technical guy, you are the guy who comes in, and so some people have an issue working in this.
+[00:11:19.700] We're small, we're not big by any means, maybe medium-sized, but it's going to be you making the decision.
+[00:11:28.560] It's you running you, so some people are okay with us, some people are not.
+[00:11:33.200] We just want to make sure that if you come in here, it's just you, that you know that you want to get a call.
+[00:11:41.130] No, no, it's not a problem, but sometimes I need to spend time with people, doing the process, to understand what they need to do.
+[00:11:49.150] But most of the time, I will spend time by myself just building the solution.
+[00:11:55.770] Have you tried Vibe quality?
+[00:12:04.720] Yeah, I tried.
+[00:12:05.880] And what's your take on that?
+[00:12:07.520] I think for someone that wants to validate one idea, it's great. You can start something there, but I think it's not safe to just build an entire solution.
+[00:12:20.300] How long do you think it should take from the beginning to finish, just to understand what a software is and how it's built before you can present something and say, hey, you know what, I think...
+[00:12:35.240] The reason why I'm asking is that we've had instances where people say, oh, this should take six weeks or four weeks or seven weeks, but everybody has their own metrics on how they estimate that time.
+[00:12:49.360] So if you came in here and if you gave, because we have four that are silent, realistically speaking, how long do you think it should take somebody who's serious to evaluate the systems and be able to say, not give a solution.
+[00:13:09.360] Oh, yeah, yeah, but it's being a recommendation. I see
+[00:13:12.660] You want this thing from two or three months because the band people have someone to explain everything that I needed to get to provide me
+[00:13:20.400] the information but it's not something
+[00:13:22.880] So then how do you
+[00:13:25.240] against the the next question will be
+[00:13:28.240] What would we have to do?
+[00:13:30.480] to make sure that you understand
+[00:13:35.260] the software that we have, because we're not technical people, so we have these softwares
+[00:13:40.600] that are built by other people, all we care about is we put something in, you see something
+[00:13:45.700] over here, we don't know if it's Python or Java, as I said, this is what they do, so
+[00:13:52.980] how do we help you to understand everything we have, so you don't spend three months trying
+[00:14:01.540] I see, I see. So, I would try to understand the systems and the current process that you have, spend time with the people that uses the process, understand, because usually they know where the main problems really are.
+[00:14:16.180] people that are using the software. Then I will try to identify a few opportunities to create solutions based on the business value and implementation risk.
+[00:14:28.740] So it's a plan, but I would say maybe spending time with people is the best way to understand how the system works and what are the gaps that we need to fill.
+[00:14:39.200] What do you do if you run into a problem? I mean, we do have a team in India, but that team is in India.
+[00:14:49.340] That's one of the struggles. For us to be able to function and build things, we have to be up at least 11pm and start from 11 to 3 in the morning working through solutions.
+[00:15:03.880] That's fun when you're young, you know, so we need to go to bed.
+[00:15:11.560] What, these guys, they're not very, I don't want to say they're not very good at documenting things.
+[00:15:20.770] I see.
+[00:15:21.190] But it's, it's hard.
+[00:15:24.230] It's hard, yes.
+[00:15:25.490] Okay.
+[00:15:26.070] It's hard, yeah.
+[00:15:26.810] So, how do you deal with that if you run into an issue that you don't have a solution for?
+[00:15:39.180] How big is your network of developers that you can reach out to and configure?
+[00:15:44.920] So, that's an interesting question because now we have AI.
+[00:15:48.560] So I can access everyone that I want, so it's easy now to find a solution.
+[00:15:56.780] Later back I had to go to the internet and try to find a solution.
+[00:16:01.260] Yeah, but now it's so easy.
+[00:16:02.760] So I've been training for a long time some agents, developers' agents,
+[00:16:07.940] so it's easy for me just to bring the problem to the agents and try to see,
+[00:16:11.960] not the entire solution, but at least a little bit.
+[00:16:15.500] So, speaking of AI then, you know it's not cheap.
+[00:16:19.520] Yeah.
+[00:16:20.400] It's those tokens that can be expensive, especially if you use a big chat GPT and
+[00:16:26.340] and all these people. Have you used a chain in there? Have you tried it?
+[00:16:30.700] I tried, but much more. Yeah.
+[00:16:33.300] Yeah, yeah. Well, you would see, they are a lot cheaper to use.
+[00:16:38.020] Yeah, a lot cheaper.
+[00:16:39.820] But there's a lot of concern about price.
+[00:16:43.340] Yeah, I'm not sure, so I prefer not to raise kids. I'm using...
+[00:16:48.140] Privates.
+[00:16:48.580] Yeah.
+[00:16:49.040] If you really need somebody in China, it's cool.
+[00:16:52.980] So, have you built your own agents?
+[00:16:56.070] Yeah, I have some agents that I use.
+[00:16:58.270] How do you make sure they don't have, you know, a Broadway train and just spend all the money?
+[00:17:05.250] Oh, okay, okay, so...
+[00:17:06.670] Because it could happen. We tried it here.
+[00:17:09.270] I see.
+[00:17:09.690] And it was expensive.
+[00:17:10.350] So the point is, I do not use the agent to do everything that I can do. I just use the agent to help me in something that I cannot do.
+[00:17:20.950] So that way, if I put agent, you have to do everything so, oh yeah, for sure, it should be a one billion dollar deal.
+[00:17:27.550] But I am doing the job. The agent just help me. So that's the point.
+[00:17:32.370] so for so for business like like uh because you know there's a difference between uh ai and uh
+[00:17:39.450] regular automation right you know um so how do you if we have a process that's not very structured
+[00:17:48.530] and and if it's not structured that's when you use ai if it's structured you can just automate it
+[00:17:55.350] How do you make sure that the business keeps going, and obviously the place where we need AI, we use AI, but we don't wake up in the morning and there's a $5,000 bill because this thing just worked all night.
+[00:18:12.460] And you said a secret. We have structured data so we can use just API and regular code, but AI becomes useful when we have input from the structure.
+[00:18:25.240] So that's the point that made me decide when to use AI or not.
+[00:18:31.420] And usually I try to work with the data the most that I can to put in a way that I don't need AI.
+[00:18:40.220] Of course sometimes I will need AI for some part of the process, but I have the knowledge to work a lot with it and try to use AI.
+[00:18:49.820] So I'm not the guy that will just ask AI everything, AI do everything for me, so I can do my job if AI is just a tool for me.
+[00:18:58.360] I think this is a big difference.
+[00:18:59.880] Yeah, yeah. Okay. Okay. That's pretty good. That's pretty good. And how are you with the Microsoft environment 365 with the co-pilot and everything else?
+[00:19:13.220] I know. I know how to use that. I was not using in my previous job, but I know that there's systems and I can handle that.
+[00:19:20.080] Yeah, because we have about 365 here. I don't think anybody's using CodeWorker here yet.
+[00:19:28.700] Brown over there, he's got some GPT integrated in his, I think he uses it.
+[00:19:38.260] It's connected to his CRM, which he scans the emails and then whatever he finds that's related to sales,
+[00:19:45.980] was able to put into a crm and then he spit out a report on what needs to be done and follow up
+[00:19:52.260] that he's like he's a guy one day he's kind of a computer guy it's dangerous
+[00:20:02.260] yeah cool cool cool so you would you would you were doing stuff in brazil and then you came
+[00:20:14.050] here they went to ROTP for one year? Yeah, for one year. Why? So that... So you have the Canadian on the other side?
+[00:20:24.130] Yeah, so the point was, studying in Canada was the way to enter Canada. So now I'm PR. Oh, you got your PR, okay.
+[00:20:44.950] yeah yeah yeah yeah it's a big deal but you can also like to look and who's
+[00:20:54.170] checking. We hired a guy, did Ryan tell you? No. We hired a guy here, a driver, and he was terrible. He got into an accident and he damaged one of our trucks. And he was there for maybe 3 months. And he got fired, like after he got into the issue.
+[00:21:24.250] He was here for one year and seven months.
+[00:21:29.730] Yeah, I see that all the time.
+[00:21:31.110] Yeah.
+[00:21:31.690] And so the people in the industry, I mean, we're competitors, but we know each other.
+[00:21:41.410] Yeah, and you know each other.
+[00:21:43.430] Him and this guy.
+[00:21:45.630] And then Ryan was like, who in them?
+[00:21:50.960] Matthew or something.
+[00:21:51.760] Ryan is like, oh, bad guy, what's he want?
+[00:21:56.390] They're like, oh, he came and he said he's not
+[00:21:59.850] fucking happy with you guys. And then he's trying
+[00:22:03.830] to see what's out there.
+[00:22:07.030] Ryan is like, I want you to hire that guy. Please, hire him.
+[00:22:12.930] And he's talking to Cohen, who's Cohen's little
+[00:22:15.090] TR. Cohen is like, why the fuck, why do you even have this guy? He's a
+[00:22:19.790] He's a great guy. He'll destroy your trucks, you know, it will cost you money.
+[00:22:23.930] So, he said he's been here for a year and a half, but he's been here for no more than 12 weeks.
+[00:22:30.170] And by the way, he, because in his resume he said present, but he's still working here.
+[00:22:34.970] Yeah, so they're like, no, he got fired last week.
+[00:22:38.730] I've had guys with Busy Transport on their resumes submit it to me with timelines that are ridiculous.
+[00:22:44.990] And then I asked Scott when did this employee actually work there?
+[00:22:48.050] It was same thing two to three months and they've got like two years three years. It's insane
+[00:22:52.690] Yeah, so now we're free agent you're yeah, you're really you're really start working anytime and if you need any recommendation from
+[00:23:06.850] Okay, I have a good relationship with Craig and Keith
+[00:23:15.110] Are you sure?
+[00:23:16.070] Yeah, sure.
+[00:23:17.390] You refuse to do sales for them.
+[00:23:20.470] No, no.
+[00:23:21.290] No, I don't refuse.
+[00:23:22.710] It's just not...
+[00:23:23.670] It's just not your thing?
+[00:23:24.970] Yeah.
+[00:23:25.410] So it's not possible to...
+[00:23:27.270] That's a weird hybrid of a role.
+[00:23:29.670] Yeah.
+[00:23:30.210] In my opinion.
+[00:23:31.870] It's not.
+[00:23:32.590] Think about it.
+[00:23:33.190] It is to me.
+[00:23:33.790] Think about this.
+[00:23:34.810] I mean, Bill said that.
+[00:23:36.530] So think about it.
+[00:23:37.350] This man comes here, and in our little sector of business, we seem to always be a little bit ahead of other people.
+[00:23:47.050] And that's because we're kind of looking around, going up and coming up.
+[00:23:50.470] Like when we had our up back in 2016, 15, we were the first one up and up.
+[00:23:56.970] And some of the customers would ask competition to get us in up because our stuff was pretty clean.
+[00:24:05.120] that everything will come on very quick very crispy like there was no hand written down or
+[00:24:09.960] stuff so think about what would have happened if this menu if we had somewhere here after we build
+[00:24:17.000] the app and everything is good because we'll get calls from competition people say hey you're
+[00:24:21.440] trying to get it because yeah yeah and then anywhere like i'm like yeah at least you can
+[00:24:26.850] but then i have to be up from 11 p.m 3 p.m talking to indian guys you know so i can see like
+[00:24:35.950] this position eventually becoming especially in an engineering firm because when you were designing
+[00:24:43.750] that building there building the factory there was a lot of there's electrical there's a mechanical
+[00:24:51.270] um there's automation and not every engineering firm has all those people yeah so they'll be like
+[00:24:58.850] We're not going to do your electrical, we're not going to do your mechanical, but we're going to put your automation.
+[00:25:06.230] I understand. They're just two very different things.
+[00:25:11.650] You can sell, yeah. I can do that. You can sell that.
+[00:25:14.690] He does it. Then hand it over to Mitch and JR.
+[00:25:17.890] Yeah, exactly.
+[00:25:19.550] We spend a lot of time doing presentations and meetings, so how can I handle everything?
+[00:25:25.370] I can do that. It's not a problem.
+[00:25:27.630] Yeah. It's very strange, but that's just, it's just here. That's, you know, before this, in my previous life, I was an oil and gas, I was a fracking, and actually, the guys who would go to school to do petroleum tech, it would be two years, they would come out, and they would have a technical understanding of how things work.
+[00:25:57.240] but then the highest I guess the highest paying the top would be was you do the
+[00:26:06.650] work and then you go out and you start selling products and I got to see the same thing where guys say no I'm not a sales person I don't like talking to people I don't like to go for lunches and presentations and drinking and I don't have to
+[00:26:23.190] Just want to design. You guys can find someone else.
+[00:26:26.910] But the issue with finding someone else is they don't have that technical understanding
+[00:26:31.330] of what the customer needs.
+[00:26:34.010] People always say, I'll give back to you.
+[00:26:36.230] I don't want you to give back. I want you to give me an answer right now.
+[00:26:39.530] So it's that.
+[00:26:43.710] Cool. Your resume seems very good.
+[00:26:47.790] Do you have any more issues?
+[00:26:51.180] issues so the position would be somewhat hybrid okay you know we would want you to
+[00:26:58.780] obviously be here in a few days especially in the beginning yeah you know in the beginning
+[00:27:03.300] because we want you to see what uh because we have we have the you did ask the questions
+[00:27:10.980] but you know we have the ability department where we have this app we got drivers
+[00:27:18.820] is internal information. That information sometimes is garbage, you know, and that system
+[00:27:26.800] doesn't communicate with our tracking software that we use to dispatch trucks and imports
+[00:27:35.770] and do AP and inventory. It's its own standalone system. So there's a manual there people have
+[00:27:43.170] I have to download, look.
+[00:27:48.120] Mistakes here, potentially.
+[00:27:50.460] Mistakes here, from here to here.
+[00:27:52.680] And then, of course, it's a mining process.
+[00:27:55.440] So we have a group of girls in the Philippines
+[00:27:59.490] actually just download tickets, PDF, and go through them.
+[00:28:03.770] Check, check, check.
+[00:28:05.430] The work is good, but there'd be mistakes after.
+[00:28:09.920] And also, sometimes the scaling becomes a problem.
+[00:28:13.440] you know when things get easier they fall behind and it's like well you know you really shouldn't
+[00:28:20.580] be we're scared to get busier because we understand that if things get easier then you fall behind
+[00:28:27.180] you know more mistakes delays so those that's a silo there so then you have the repair
+[00:28:35.300] maintenance department where we have the same kind of system where drivers will enter issues
+[00:28:41.200] and there's somebody there kind of working, and then they take, the mechanics will pick up the job, will do it, and then there's a money, you know,
+[00:28:51.300] there's where they download PDF and they put information in us, in our arsenal.
+[00:28:58.670] So, for you to understand flow, you have to be here.
+[00:29:02.930] Oh yeah, for sure.
+[00:29:03.610] and actually like to watch this part and this part and the same thing with a lot of copy paste
+[00:29:09.570] and that shouldn't be happening, it should be just like a computer, just click and then
+[00:29:14.400] so that and then there's a Lexi here, she's got a thousand spreadsheets man.
+[00:29:19.580] Yes, I have a question. If I have nothing in place for HR, no software that we use to track
+[00:29:26.320] because I recruit drive company drivers like crazy, I want to track everything, I want to track
+[00:29:32.510] the drivers coming in, their experience, their tickets, all of that.
+[00:29:35.730] Is that something that can be built without purchasing a whole separate system?
+[00:29:40.250] Oh yeah, for sure. We can build something specific for what you need.
+[00:29:44.230] And we can integrate all the spreadsheets that you have with that system.
+[00:29:48.190] So let's say you have an easy page that you can see all the information that comes from the spreadsheets.
+[00:29:54.830] So you don't have to touch the spreadsheets again, just the system space.
+[00:30:00.130] So I could, if I just put a wish list, this is what I want my system to do, it would be...
+[00:30:04.630] And basically that's why he would come and sit down with your team.
+[00:30:11.170] She has a team. She's the only one who's got a team here.
+[00:30:15.510] Bill's got a team.
+[00:30:16.770] Yeah.
+[00:30:18.210] Yeah, so he would sit down, and I'm sure everybody on the team would have some kind of seat.
+[00:30:26.170] Yeah, I want everyone to be able to see what's going on.
+[00:30:30.370] Right now, we're literally writing on a whiteboard in my office, me and my coordinator.
+[00:30:34.470] I love the whiteboard. I love the whiteboard.
+[00:30:37.870] Teresa's standing there with her little eraser.
+[00:30:41.310] I'm excited about somebody walking
+[00:30:47.180] because maybe you're not nice to them.
+[00:30:50.510] Yeah, honestly, sabotage.
+[00:30:54.770] Do you take a picture of it?
+[00:30:59.490] You know how we know this?
+[00:31:01.110] So before, we had to design a dispatch board.
+[00:31:05.970] So all the softwares we have, we have to hire people from outside.
+[00:31:10.010] But it's always been like, we've got this issue, we design it.
+[00:31:14.300] So we used to have a dispatch board.
+[00:31:17.800] And it was basically the same thing, just a board.
+[00:31:20.420] you just you know magnets yeah and then guys will get mad or somebody would a heavy guy walking in
+[00:31:28.020] i've seen it one guy like 400 pounds comes up is there and he's having a flow and then
+[00:31:35.080] it could happen i mean we've got all the info on the computer like in in our calendar we use that
+[00:31:49.760] heavily as well, but for someone to come in and erase it, Teresa would be furious.
+[00:31:55.400] Okay, if you would, I put together a small table with that process to get information from the
+[00:32:02.060] TT and cases that, if you have some time.
+[00:32:05.400] Yeah, yeah, you want to wrap up?
+[00:32:07.260] Yeah, sure.
+[00:32:09.260] Simple one.
+[00:32:10.280] Do you want to see it?
+[00:32:12.200] Yes.
+[00:32:13.060] That's why I asked people to bring their computers with me and show us.
+[00:32:28.480] okay just this is a simple concept demo just to show the workflow so let's say we have to
+[00:33:09.500] process one ticket and from in a real environment the ticket will come from an operational system
+[00:33:15.680] yeah so let's take this one the first step is extract the information and create a structured
+[00:33:23.340] data so now we have the structured data for one ticket and then the next step is
+[00:33:30.180] validate the ticket then we can see that everything match so if everything match
+[00:33:36.140] is ready for invoicing okay so let's try a different one so extract
+[00:33:47.420] information okay let's validate against the dispatch information so now I see
+[00:33:52.820] there's a review required because dispatch, there's a difference in quantity.
+[00:33:57.940] So that's the process that we can do.
+[00:34:00.900] And I wouldn't expect someone to run the tickets one by one.
+[00:34:06.660] The process would run automatically in the background, but then the operations team can
+[00:34:13.000] use a dashboard like this.
+[00:34:14.900] So all the items that they need to review is there, but all that match is ready and
+[00:34:21.120] ready for invoice.
+[00:34:21.960] So, this is just a concept to show the workflow that we can create and help with the process.
+[00:34:29.280] It will run all automatically, and when you get something to review, maybe it will send
+[00:34:35.140] a notification so people know that they have to look into this specific ticketing, so that's
+[00:34:40.960] the idea.
+[00:34:43.000] So, what is a bridge?
+[00:34:45.140] how do you how do you if if it's already for invoice here how do you connect it
+[00:34:52.160] to another software where you grab that information because if the dispatch
+[00:34:57.600] information will come in in the same kind of format where it doesn't pick up
+[00:35:01.700] from here you go in here delivery time how much and how much money and everything
+[00:35:09.280] how do you get it now to grab that information and then put into different
+[00:35:14.380] software okay usually using API but if it's by API is not available then regular
+[00:35:20.160] code but we can build bridge to connect system yeah so that's a good comment
+[00:35:27.540] because the software we use now it's called Axon it's one of the a lot of
+[00:35:33.820] tracking companies use it but it's it's a Saskatchewan company and they are very
+[00:35:39.580] slow at keeping up with all the stuff that happening so one of the things
+[00:35:44.860] we've been asking them is an access to API so that we can put information in
+[00:35:49.360] the system or take our information system and they have been very reluctant
+[00:35:53.300] and what they say is they you can automate report from the system which
+[00:35:58.860] you can which we have you know say why don't you just automate these reports
+[00:36:03.080] from the system and they can just go wherever you want you know but that's
+[00:36:09.150] information out in here getting everything in so so we're talking to
+[00:36:16.130] them we actually I actually said you know if you guys don't give us access we
+[00:36:20.590] will start looking for yeah sure you need that another software's and so they
+[00:36:25.410] say they're supposed to have something ready in terms of API by end of
+[00:36:30.850] September so so I haven't reached out but maybe they can give us that yeah
+[00:36:36.910] Yeah but that's the point to connect to using API or we can bridge some bridge
+[00:36:41.470] sometimes we can access the database so from there I can get the information see
+[00:36:46.830] if that is a way to connect and send information. Okay that's pretty cool.
+[00:36:52.710] Yeah just a concept idea. So since we've never had an IT guy here or a computer guy, if you come
+[00:37:05.510] in here you become that guy okay and you are the the master of the universe like you are the guy
+[00:37:11.990] who called for everything okay you know because somebody you know they can't get into that 360
+[00:37:19.850] you're the guy yeah can you help us please so i see you know um like tech support side like
+[00:37:26.090] the tech support our tech support sucks yeah well for that i will create a ai bot okay to answer
+[00:37:35.830] the common crash yes yes yes yes yeah what do you know about about AI bots in
+[00:37:43.590] in a phone systems I tried some workflows with call okay so someone call
+[00:37:51.770] and you you have AI just answering that call it's great let's say just to book
+[00:37:58.650] an appointment for something simple it's great okay yeah so I did something yeah
+[00:38:03.790] because we have a we get a lot of phone calls here tons of phone calls we're
+[00:38:07.170] actually talking to our ring central which is a kind of a what do you call
+[00:38:14.860] voice over voice over IP yeah cuz we when we have cell phones and you know
+[00:38:21.620] sometimes it's just too much yeah yeah okay
+[00:38:28.580] money where do you want to be so based on my experience I'm looking for 100
+[00:38:34.340] 140,000 a year, plus the benefits that you listed in the job listing.
+[00:38:40.440] What are the benefits?
+[00:38:43.310] Benefits?
+[00:38:43.950] Yeah.
+[00:38:44.290] They come into play after three months probationary period.
+[00:38:47.430] Okay, yeah, sure.
+[00:38:49.230] They are just standard across-the-board benefits, health, extended health, dental, vision.
+[00:38:57.170] After a year, you would also get an increase in per minutes and a health spending account.
+[00:39:02.970] It starts at $250 and every year increases by $250 after that.
+[00:39:07.070] Okay.
+[00:39:07.470] And the benefits just for me or for the entire family?
+[00:39:10.850] For your family as well.
+[00:39:11.890] Okay.
+[00:39:12.290] Great.
+[00:39:13.210] Yeah.
+[00:39:13.630] Okay.
+[00:39:14.890] Perfect.
+[00:39:16.530] Yeah, I got no other questions.
+[00:39:18.110] I got no other questions either.
+[00:39:20.050] Do you have questions for us?
+[00:39:21.450] Should we start?
+[00:39:24.880] Yeah.
+[00:39:26.460] We have, how many more do we have?
+[00:39:30.900] More interviews?
+[00:39:32.040] Yeah, we've done what?
+[00:39:32.940] Oh, yeah, there was four yesterday one today and that that's okay. Yeah, so we'll be making decision basically
+[00:39:40.260] Mondays
+[00:39:49.440] Okay, yeah cool
+[00:40:03.400] Polytechnic.
+[00:40:05.300] Makes you get a competition out. See this office?
+[00:40:41.010] Ballad yourself.
