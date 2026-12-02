@@ -177,10 +177,25 @@
                         <option>Expanded</option>
                     </select>
                 </label>
+                <label>
+                    Interview type
+                    <select id="interviewType">
+                        <option value="">Not set (general)</option>
+                        <option value="hr_screening">HR / recruiter screening</option>
+                        <option value="hiring_manager">Hiring manager or team</option>
+                        <option value="technical">Technical deep dive</option>
+                        <option value="executive">Director / executive</option>
+                    </select>
+                </label>
             </div>
             <label>
                 Resume text
                 <textarea id="resumeText" rows="6" placeholder="Paste the candidate resume text here."></textarea>
+            </label>
+            <label>
+                Extra facts (true facts that are not on the resume)
+                <textarea id="extraFacts" rows="5" placeholder="- Salary expectation: ...&#10;- I can start: ...&#10;- Location and work authorization: ...&#10;- Why I left my last job: ...&#10;- Project details: at [company], I [what I did, step by step, tools, numbers]."></textarea>
+                <small>Used as facts, like the resume. Write only what is true. Without salary or start date here, the answer stays open and gives no number.</small>
             </label>
             <label>
                 Job description text

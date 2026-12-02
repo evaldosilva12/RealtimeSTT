@@ -112,6 +112,14 @@ reports as cut off at the output limit is not shown as complete: the next
 model in the chain is tried. The server log prints the first token time and
 cached tokens for each OpenAI answer.
 
+Two profile fields adapt the answers to the round. "Interview type" (HR
+screening, hiring manager or team, technical, director/executive) adds a block
+to `system` that says who is listening and how deep to go, plus a one-line
+reminder next to the task. "Extra facts" holds true facts that are not on the
+resume (salary expectation, start date, location, project details) and counts
+like the resume. Without a salary or date there, the answer stays open and
+gives no number. Use Duplicate to keep one profile per round.
+
 `compare_prompts.py` re-runs a fixed set of interview questions across models
 and guardrails (the profile's own versus a fixed set) and writes
 `compare_results/`. Every config uses the same prompt layout.

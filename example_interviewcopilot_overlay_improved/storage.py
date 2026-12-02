@@ -6,6 +6,10 @@ from pathlib import Path
 from typing import Any
 
 
+# Keys of the interview types the profile form offers. prompt_builder.py has the text for each.
+INTERVIEW_TYPES = {"hr_screening", "hiring_manager", "technical", "executive"}
+
+
 class Storage:
     def __init__(self, db_path: Path):
         self.db_path = db_path
@@ -66,6 +70,8 @@ class Storage:
                 previous_interview_context TEXT NOT NULL DEFAULT '',
                 additional_instructions TEXT NOT NULL DEFAULT '',
                 response_style TEXT NOT NULL DEFAULT 'Natural',
+                interview_type TEXT NOT NULL DEFAULT '',
+                extra_facts TEXT NOT NULL DEFAULT '',
                 archived INTEGER NOT NULL DEFAULT 0,
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL
@@ -77,6 +83,13 @@ class Storage:
             );
             """
         )
+        # Columns added after the first release: databases created before them get the column here.
+        existing = {row["name"] for row in self.connection.execute("PRAGMA table_info(interview_profiles)")}
+        for column in ("interview_type", "extra_facts"):
+            if column not in existing:
+                self.connection.execute(
+                    f"ALTER TABLE interview_profiles ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
+                )
         self.connection.commit()
 
     def create_session(self, session_id: str) -> None:
@@ -322,6 +335,8 @@ class Storage:
                 "previous_interview_context": "",
                 "additional_instructions": "",
                 "response_style": "Natural",
+                "interview_type": "",
+                "extra_facts": "",
                 "archived": 0,
             }
         )
@@ -399,9 +414,9 @@ class Storage:
                 id, name, target_role, company_name, resume_text, job_description_text,
                 cover_letter_text, linkedin_text, company_info, recruiter_notes,
                 personal_notes, previous_interview_context, additional_instructions,
-                response_style, archived, created_at, updated_at
+                response_style, interview_type, extra_facts, archived, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 name = excluded.name,
                 target_role = excluded.target_role,
@@ -416,6 +431,8 @@ class Storage:
                 previous_interview_context = excluded.previous_interview_context,
                 additional_instructions = excluded.additional_instructions,
                 response_style = excluded.response_style,
+                interview_type = excluded.interview_type,
+                extra_facts = excluded.extra_facts,
                 archived = excluded.archived,
                 updated_at = excluded.updated_at
             """,
@@ -434,6 +451,8 @@ class Storage:
                 cleaned["previous_interview_context"],
                 cleaned["additional_instructions"],
                 cleaned["response_style"],
+                cleaned["interview_type"],
+                cleaned["extra_facts"],
                 int(cleaned["archived"]),
                 created_at,
                 now,
@@ -470,6 +489,9 @@ class Storage:
         style = str(data.get("response_style") or "Natural").strip()
         if style not in allowed_styles:
             style = "Natural"
+        interview_type = str(data.get("interview_type") or "").strip()
+        if interview_type not in INTERVIEW_TYPES:
+            interview_type = ""
         name = str(data.get("name") or "").strip()
         target_role = str(data.get("target_role") or "").strip()
         company_name = str(data.get("company_name") or "").strip()
@@ -490,6 +512,8 @@ class Storage:
             "previous_interview_context": str(data.get("previous_interview_context") or "").strip(),
             "additional_instructions": str(data.get("additional_instructions") or "").strip(),
             "response_style": style,
+            "interview_type": interview_type,
+            "extra_facts": str(data.get("extra_facts") or "").strip(),
             "archived": bool(data.get("archived", False)),
         }
 

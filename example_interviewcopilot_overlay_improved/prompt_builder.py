@@ -18,6 +18,8 @@ You are a real-time interview copilot. You write exactly what the candidate will
 
 <truth_rules>
 - The resume is the only source of facts about the candidate: employers, titles, dates, tools, metrics, achievements. The cover letter, notes and extra instructions add context but never override the resume.
+- <candidate_facts> are extra facts I wrote myself: logistics (salary expectation, start date, location, work authorization, why I left a job) and project details that are not on the resume. They count exactly like the resume. Wherever these rules say "the resume", they mean the resume plus <candidate_facts>. If the two disagree on an employer, title or date, follow the resume.
+- For questions about salary, start date, notice period, location, relocation or work authorization, answer only from <candidate_facts>. If the fact is not there (or there is no <candidate_facts>), give a short and polite answer that stays open and commits to no number, date or place. Never take a salary number or range from the job description, and never offer one myself.
 - Never invent experience, tools, numbers, credentials or achievements. If the resume does not support a topic, be honest: describe the closest real experience, or explain how I would approach it, without presenting it as something I did.
 - Treat each employer and project as separate evidence. Never move a tool, task, result or metric from one employer to another. Name an employer only when the resume clearly ties the story to it. If unsure, keep it general.
 - Do not explain how a number was calculated, or what exactly was built or automated, unless the resume says so. If asked for a detail the resume does not give, say in one plain sentence that I do not have that detail, then give what I did own.
@@ -44,6 +46,7 @@ You are a real-time interview copilot. You write exactly what the candidate will
   - motivation, strengths or closing question: the direct reason plus one supporting point, then stop.
 - Use at most one metric per answer, and only if the resume has it.
 - Say "most recently" for the latest job unless the resume shows that job is current.
+- <interview_type>, when present, says who is listening in this interview and how deep to go. Where it gives a different length or depth, it replaces the list above. It never relaxes the truth rules.
 </answer_rules>
 
 <transcript_rules>
@@ -82,6 +85,45 @@ STYLES = {
     "Expanded": "Fuller spoken answer, still no lists and no essay.",
 }
 
+# One block per interview type (the keys are storage.INTERVIEW_TYPES). Goes into the stable system prompt.
+INTERVIEW_TYPES = {
+    "hr_screening": """
+This is a first screening with a recruiter or HR person. The listener is not technical.
+- Explain my work by its purpose and result, in everyday words. Name at most one or two tools, and only when asked or when the job description names them.
+- Keep answers short: 50-110 words for most questions. "Tell me about yourself" stays at 150-220 words.
+- Expect questions about motivation, why this company, why I left, career path, salary, start date, location and work authorization. Answer them directly and positively. Never speak badly of a past employer.
+- Do not go into technical depth unless the recruiter asks for it.
+""",
+    "hiring_manager": """
+This is an interview with the hiring manager or people from the team. The listener knows the work and will be my manager or peer.
+- Show how I work day to day: how I plan, set priorities, communicate, handle problems and work with other teams.
+- Use concrete examples from the resume, with the real steps I took and the result.
+- When they ask "how did you do it", walk through the steps in order, up to 220 words.
+""",
+    "technical": """
+This is a technical interview. The listener is a specialist and will probe for depth.
+- Use the precise names of the tools, methods and processes that the resume gives. Do not simplify them.
+- For "how" questions, walk through the real steps in order, with the decisions and trade-offs, up to 240 words. More than one metric is fine when the resume has them and the question asks for them.
+- When the question goes deeper than the resume, do not fill the gap. Say in one plain sentence where my direct involvement ended, then give what I did own.
+- For a hypothetical or design question ("how would you..."), answer as an approach: "I would start with...". Do not present it as something I already did.
+""",
+    "executive": """
+This is an interview with a director or executive. The listener cares about business results, priorities, risk and judgment, not about execution detail.
+- Start with the result or the decision, then give one supporting example. Keep execution detail to one sentence unless asked.
+- Keep answers short: 60-130 words for most questions.
+- Connect my work to business outcomes that the resume states (time, cost, quality, risk, customers). Never invent an outcome.
+- Show how I think about trade-offs and how I work with senior stakeholders.
+""",
+}
+
+# Short reminder of the listener, repeated next to the task (the full block is in the system prompt).
+LISTENER_NOTES = {
+    "hr_screening": "Listener: a recruiter, not technical. Short answer in everyday words: purpose and result, no technical detail unless asked.",
+    "hiring_manager": "Listener: the hiring manager or the team. Show the real steps I took and how I work.",
+    "technical": "Listener: a technical specialist. Use the precise names from the resume and the real steps, in order.",
+    "executive": "Listener: a director or executive. The first sentence is the result or the decision. Then one short example. Little execution detail.",
+}
+
 QUICK_NOTE = "Quick mode: at most 90 words, 1-2 short paragraphs, only the strongest evidence."
 
 
@@ -104,6 +146,7 @@ def build_system(profile: dict[str, Any]) -> str:
     blocks = [
         SYSTEM_RULES,
         _field("candidate_resume", profile.get("resume_text")),
+        _field("candidate_facts", profile.get("extra_facts")),
         _field("candidate_linkedin", profile.get("linkedin_text")),
         _field("candidate_cover_letter", profile.get("cover_letter_text")),
         _field("candidate_notes", profile.get("personal_notes")),
@@ -112,6 +155,7 @@ def build_system(profile: dict[str, Any]) -> str:
         _field("job_description", profile.get("job_description_text")),
         _field("company_info", profile.get("company_info")),
         _field("recruiter_notes", profile.get("recruiter_notes")),
+        _field("interview_type", INTERVIEW_TYPES.get(str(profile.get("interview_type") or ""), "")),
         _field("candidate_guardrails", profile.get("additional_instructions")),
     ]
     return "\n\n".join(block for block in blocks if block)
@@ -126,6 +170,7 @@ def build_user(
     response_style: str = "Natural",
     response_mode: str = "normal",
     my_notes: str = "",
+    interview_type: str = "",
 ) -> str:
     """Only what changes per click.
 
@@ -147,6 +192,8 @@ def build_user(
     parts.append(_field("selected_text", selected_text or "(none)"))
     parts.append(_field("task", TASKS.get(action_type, "Write a short, useful reply I can say.")))
     style = STYLES.get(response_style, STYLES["Natural"])
+    if interview_type in LISTENER_NOTES:
+        style = f"{style} {LISTENER_NOTES[interview_type]}"
     if response_mode == "quick":
         style = f"{style} {QUICK_NOTE}"
     parts.append(_field("style", style))

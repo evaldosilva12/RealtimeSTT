@@ -454,6 +454,7 @@ class ActionService:
             style,
             response_mode,
             my_notes,
+            str(profile.get("interview_type") or ""),
         )
         messages = [
             {"role": "system", "content": system_text},
@@ -638,6 +639,7 @@ class ActionService:
 
         sections = [
             ("Resume", "resume_text"),
+            ("Extra facts written by the candidate (true, same weight as the resume)", "extra_facts"),
             ("Job description", "job_description_text"),
             ("Cover letter", "cover_letter_text"),
             ("LinkedIn/profile", "linkedin_text"),

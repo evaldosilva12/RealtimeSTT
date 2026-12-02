@@ -8,7 +8,9 @@ const profileName = document.getElementById("profileName");
 const targetRole = document.getElementById("targetRole");
 const companyName = document.getElementById("companyName");
 const responseStyle = document.getElementById("responseStyle");
+const interviewType = document.getElementById("interviewType");
 const resumeText = document.getElementById("resumeText");
+const extraFacts = document.getElementById("extraFacts");
 const jobDescriptionText = document.getElementById("jobDescriptionText");
 const coverLetterText = document.getElementById("coverLetterText");
 const linkedinText = document.getElementById("linkedinText");
@@ -47,7 +49,9 @@ const profileFields = {
     target_role: targetRole,
     company_name: companyName,
     response_style: responseStyle,
+    interview_type: interviewType,
     resume_text: resumeText,
+    extra_facts: extraFacts,
     job_description_text: jobDescriptionText,
     cover_letter_text: coverLetterText,
     linkedin_text: linkedinText,
@@ -69,6 +73,7 @@ const GUARDRAILS_TEMPLATE = [
 // Fields that go into the stable (cached) system prompt, with the labels shown in the breakdown.
 const PROMPT_FIELDS = [
     ["Resume", "resume_text"],
+    ["Extra facts", "extra_facts"],
     ["Job", "job_description_text"],
     ["Cover letter", "cover_letter_text"],
     ["LinkedIn", "linkedin_text"],
@@ -78,7 +83,8 @@ const PROMPT_FIELDS = [
     ["Previous rounds", "previous_interview_context"],
     ["Guardrails", "additional_instructions"],
 ];
-const RULES_CHARS = 5700; // fixed rules in prompt_builder.py, approximate
+const RULES_CHARS = 6500; // fixed rules in prompt_builder.py, approximate
+const INTERVIEW_TYPE_CHARS = 600; // one interview type block in prompt_builder.py, approximate
 const TOKENS_WARN = 6000;
 const TOKENS_HIGH = 10000;
 
@@ -296,6 +302,7 @@ function updateReadiness() {
                 : "empty: the model may overstate your experience",
         },
         { ok: Boolean(form.target_role && form.company_name), label: "Role and company", hint: "optional" },
+        { ok: Boolean(form.interview_type), label: "Interview type", hint: "optional: sets who is listening and how deep to go" },
     ];
     readinessChecks.innerHTML = "";
     for (const check of checks) {
@@ -308,7 +315,7 @@ function updateReadiness() {
 
     const sizes = PROMPT_FIELDS.map(([label, key]) => [label, (form[key] || "").length]);
     const filled = sizes.filter(([, chars]) => chars > 0);
-    const totalChars = RULES_CHARS + filled.reduce((sum, [, chars]) => sum + chars + 30, 0);
+    const totalChars = RULES_CHARS + (form.interview_type ? INTERVIEW_TYPE_CHARS : 0) + filled.reduce((sum, [, chars]) => sum + chars + 30, 0);
     const tokens = Math.round(totalChars / 4);
     const level = tokens > TOKENS_HIGH ? "high" : tokens > TOKENS_WARN ? "warn" : "ok";
     const message = {
@@ -364,6 +371,7 @@ function blankProfile() {
         target_role: "",
         company_name: "",
         resume_text: "",
+        extra_facts: "",
         job_description_text: "",
         cover_letter_text: "",
         linkedin_text: "",
@@ -373,5 +381,6 @@ function blankProfile() {
         previous_interview_context: "",
         additional_instructions: "",
         response_style: "Natural",
+        interview_type: "",
     };
 }

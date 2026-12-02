@@ -945,7 +945,7 @@ h2 {
     font-weight: 700;
 }
 
-.analysis-head small, .guardrails-foot small {
+.analysis-head small, .guardrails-foot small, label > small {
     display: block;
     margin-top: 3px;
     color: var(--muted);
