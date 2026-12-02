@@ -37,10 +37,17 @@ ACTION_LABELS = {
     "screenshot_code_help": "Screenshot code help",
 }
 
-RECENT_ACTION_MEMORY_LIMIT = 2
-QUICK_RECENT_ACTION_MEMORY_LIMIT = 1
-CONVERSATION_BEFORE_LINES = 6
-QUICK_CONVERSATION_BEFORE_LINES = 4
+# The whole interview is sent with every request. A one hour interview is about 50,000 characters
+# (interviewer speech plus suggested answers), so this cap is only a safety net for longer sessions.
+INTERVIEW_LOG_MAX_CHARS = 80000
+INTERVIEW_LOG_DROP_STEP_CHARS = 20000
+OMITTED_LINE = "(The earliest part of the interview is not shown.)"
+LATER_ANSWERS_LIMIT = 3
+ANSWER_LABEL = "Me (suggested answer)"
+QUESTION_ACTIONS = {"ask_question", "clarify"}
+QUESTION_ACTIONS_LABEL = "Me (suggested question to ask)"
+# Private notes and screenshot help are not something I said in the interview.
+NOT_SPOKEN_ACTIONS = {"summarize_context", "screenshot_code_help"}
 QUICK_RESPONSE_MAX_TOKENS = 380
 DEFAULT_RESPONSE_MAX_TOKENS = 450
 NO_QUESTION_MARKER = "(No question yet."
@@ -432,20 +439,17 @@ class ActionService:
     ) -> tuple[list[dict[str, str]], dict[str, str], dict[str, Any]]:
         profile = self.storage.get_active_interview_profile() or self.storage.ensure_default_interview_profile()
         quick = response_mode == "quick"
-        conversation_before = (
-            [] if action_type == "improve_answer" else self._conversation_before(session_id, source_text, payload, quick)
-        )
-        previous_answers = self._previous_answers(session_id, action_type, quick)
+        interview_log, later_answers, log_info = self._interview_context(session_id, action_type, source_text, payload)
         previous_draft = str(payload.get("previous_response") or "").strip()
-        my_notes = self.storage.interview_notes_text(profile["id"]) if profile.get("id") else ""
+        my_notes = self.storage.interview_notes_text(profile["id"], limit=200) if profile.get("id") else ""
         style = profile.get("response_style") or "Natural"
 
         system_text = build_system(profile)
         user_text = build_user(
             action_type,
             source_text,
-            conversation_before,
-            previous_answers,
+            interview_log,
+            later_answers,
             previous_draft,
             style,
             response_mode,
@@ -458,8 +462,8 @@ class ActionService:
 
         primary_model = settings.openai_improve_model if action_type == "improve_answer" else settings.openai_text_model
         total_chars = len(system_text) + len(user_text)
-        conversation_text = "\n".join(conversation_before)
-        answers_text = "\n".join(item["answer"] for item in previous_answers)
+        log_text = "\n".join(interview_log)
+        answers_text = "\n".join(item["answer"] for item in later_answers)
         context_inspector = {
             "source_label": source_label,
             "profile_name": profile.get("name") or "Untitled Interview",
@@ -470,13 +474,13 @@ class ActionService:
                 "target": source_text,
                 "confidence": "model",
                 "method": "model_inferred",
-                "reason": "The model finds the pending question using the conversation before the selection.",
+                "reason": "The model finds the pending question using the interview so far.",
             },
-            "recent_transcript_count": len(conversation_before),
+            "recent_transcript_count": log_info["interviewer_lines"],
             "blocks": {
                 "selected_text": self._inspect_text_block(source_text),
-                "conversation_before": self._inspect_text_block(conversation_text),
-                "previous_answers": self._inspect_text_block(answers_text),
+                "interview_so_far": self._inspect_text_block(log_text, log_info["omitted_chars"]),
+                "already_suggested": self._inspect_text_block(answers_text),
                 "my_notes": self._inspect_text_block(my_notes),
                 "previous_draft": self._inspect_text_block(previous_draft),
                 "system_rules_and_profile": self._inspect_text_block(system_text),
@@ -498,93 +502,128 @@ class ActionService:
             },
             "context_priority": [
                 "System: rules, resume, job description, guardrails (stable, cached)",
-                "Conversation before the selection",
-                "Previous answers (to avoid repetition)",
+                "Interview so far: everything the interviewer said and every answer suggested, oldest first",
+                "Answers already suggested for this same selection (to avoid repetition)",
+                "Interview notes",
                 "Selected text and task",
             ],
             "memory": {
-                "completed_actions_used": len(previous_answers),
-                "limit": QUICK_RECENT_ACTION_MEMORY_LIMIT if quick else RECENT_ACTION_MEMORY_LIMIT,
+                "completed_actions_used": log_info["answers_used"],
+                "limit": log_info["answers_total"],
             },
         }
         return messages, {"system": system_text, "user": user_text}, context_inspector
 
-    def _conversation_before(
+    def _interview_context(
         self,
         session_id: str,
+        action_type: str,
         source_text: str,
         payload: dict[str, Any],
-        quick: bool,
-    ) -> list[str]:
-        """Transcript lines that come BEFORE the selected text, oldest first."""
-        limit = QUICK_CONVERSATION_BEFORE_LINES if quick else CONVERSATION_BEFORE_LINES
-        count = max(1, min(int(payload.get("count") or 1), 12))
+    ) -> tuple[list[str], list[dict[str, str]], dict[str, int]]:
+        """The whole interview before the selected text, oldest first.
+
+        Returns (log lines, answers already suggested for the selection itself, counters).
+        The log only grows between requests, so the provider can also cache it as a prefix.
+        """
+        clean = lambda value: re.sub(r"\s+", " ", str(value or "")).strip()  # noqa: E731
+        rows = [row for row in self.storage.session_utterances(session_id) if clean(row["text"])]
+
+        # Where the selection starts. It can span several rows, so look for its first sentence.
+        search_end = len(rows)
         display_id = str(payload.get("utterance_id") or "")
         anchor = self.storage.get_utterance(re.sub(r"-\d+$", "", display_id), session_id) if display_id else None
         if anchor:
-            rows = self.storage.utterances_until(session_id, anchor["created_at"], limit + 2)
-        else:
-            rows = list(reversed(self.storage.recent_utterances(session_id, limit=limit + count + 2)))
-        lines = [re.sub(r"\s+", " ", row["text"]).strip() for row in rows]
-        lines = [line for line in lines if line]
-
-        # The selection can span several rows, so look for its first sentence, not for a long prefix.
-        normalized = re.sub(r"\s+", " ", source_text or "").strip()
+            search_end = sum(1 for row in rows if row["created_at"] <= anchor["created_at"])
+        normalized = clean(source_text)
         head = re.split(r"(?<=[.!?])\s+", normalized)[0][:60] if normalized else ""
-        before = lines
+        cut_index = max(0, search_end - 1) if anchor else len(rows)
+        prefix = ""
         if head:
-            for index in range(len(lines) - 1, -1, -1):
-                position = lines[index].find(head)
+            for index in range(search_end - 1, -1, -1):
+                position = clean(rows[index]["text"]).find(head)
                 if position >= 0:
-                    before = lines[:index]
-                    prefix = lines[index][:position].strip()
-                    if prefix:
-                        before.append(prefix)
+                    cut_index = index
+                    prefix = clean(rows[index]["text"])[:position].strip()
                     break
-        return before[-limit:]
+        cut_time = rows[cut_index]["created_at"] if cut_index < len(rows) else float("inf")
 
-    def _previous_answers(self, session_id: str, action_type: str, quick: bool) -> list[dict[str, str]]:
-        if action_type == "improve_answer":
-            return []
-        limit = QUICK_RECENT_ACTION_MEMORY_LIMIT if quick else RECENT_ACTION_MEMORY_LIMIT
-        answers = []
-        for action in reversed(self.storage.recent_completed_actions(session_id, limit=limit + 2)):
-            response = str(action.get("response") or "").strip()
-            if not response or response.startswith(NO_QUESTION_MARKER):
-                continue
-            answers.append(
-                {
-                    "question": re.sub(r"\s+", " ", str(action.get("source_text") or "")).strip(),
-                    "answer": response,
-                }
-            )
-        return answers[-limit:]
+        entries: list[tuple[float, str]] = [
+            (row["created_at"], f"Interviewer: {clean(row['text'])}") for row in rows[:cut_index]
+        ]
+        if prefix:
+            entries.append((cut_time, f"Interviewer: {prefix}"))
+
+        later_answers: list[dict[str, str]] = []
+        answers_used = 0
+        answers = [
+            action
+            for action in self.storage.session_completed_actions(session_id)
+            if action["action_type"] not in NOT_SPOKEN_ACTIONS
+        ]
+        for action in answers:
+            response = clean(action["response"])
+            if action["created_at"] < cut_time:
+                label = QUESTION_ACTIONS_LABEL if action["action_type"] in QUESTION_ACTIONS else ANSWER_LABEL
+                entries.append((action["created_at"], f"{label}: {response}"))
+                answers_used += 1
+            elif action_type != "improve_answer":
+                # Requested after the selected speech: an earlier answer to this same selection.
+                later_answers.append({"question": clean(action["source_text"]), "answer": response})
+        later_answers = later_answers[-LATER_ANSWERS_LIMIT:]
+        answers_used += len(later_answers)
+
+        entries.sort(key=lambda entry: entry[0])
+        lines, omitted_chars = self._trim_log([text for _, text in entries])
+        info = {
+            "interviewer_lines": sum(1 for line in lines if line.startswith("Interviewer: ")),
+            "answers_used": answers_used,
+            "answers_total": len(answers),
+            "omitted_chars": omitted_chars,
+        }
+        return lines, later_answers, info
 
     @staticmethod
-    def _inspect_text_block(text: str) -> dict[str, Any]:
+    def _trim_log(lines: list[str]) -> tuple[list[str], int]:
+        """Safety cap for very long sessions. Drops the oldest lines in big steps, so the start of
+        the log (and the provider's cached prefix) only changes once in a while."""
+        total = sum(len(line) + 1 for line in lines)
+        if total <= INTERVIEW_LOG_MAX_CHARS:
+            return lines, 0
+        steps = -(-(total - INTERVIEW_LOG_MAX_CHARS) // INTERVIEW_LOG_DROP_STEP_CHARS)
+        target = steps * INTERVIEW_LOG_DROP_STEP_CHARS
+        dropped = 0
+        index = 0
+        while index < len(lines) - 1 and dropped < target:
+            dropped += len(lines[index]) + 1
+            index += 1
+        return [OMITTED_LINE, *lines[index:]], dropped
+
+    @staticmethod
+    def _inspect_text_block(text: str, omitted_chars: int = 0) -> dict[str, Any]:
         return {
             "present": bool(text.strip()),
             "chars": len(text),
-            "original_chars": len(text),
-            "truncated": "[... truncated " in text,
+            "original_chars": len(text) + omitted_chars,
+            "truncated": omitted_chars > 0,
             "max_chars": 0,
         }
 
     @staticmethod
     def _assess_prompt_size(total_chars: int) -> dict[str, str]:
-        if total_chars <= 18000:
+        if total_chars <= 60000:
             return {
                 "level": "healthy",
                 "message": "Prompt size is comfortably within the target range for live answers.",
             }
-        if total_chars <= 32000:
+        if total_chars <= 110000:
             return {
                 "level": "elevated",
-                "message": "Prompt size is elevated but acceptable; consider relying more on summaries if latency rises.",
+                "message": "Long session: the prompt is large but most of it is cached. Answers may start a little slower.",
             }
         return {
             "level": "large",
-            "message": "Prompt size is large; reduce raw profile/context blocks before extended live use.",
+            "message": "Very large prompt: trim the job description or notes in the interview setup.",
         }
 
     @staticmethod

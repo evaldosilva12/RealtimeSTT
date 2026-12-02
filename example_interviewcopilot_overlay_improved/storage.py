@@ -121,24 +121,17 @@ class Storage:
         ).fetchall()
         return [dict(row) for row in rows]
 
-    def utterances_until(
-        self,
-        session_id: str,
-        created_at: float,
-        limit: int,
-        source: str = "other",
-    ) -> list[dict[str, Any]]:
-        """Final utterances up to and including `created_at`, oldest first."""
+    def session_utterances(self, session_id: str, source: str = "other") -> list[dict[str, Any]]:
+        """Every final utterance of the session, oldest first."""
         rows = self.connection.execute(
             """
             SELECT * FROM utterances
-            WHERE session_id = ? AND source = ? AND status = 'final' AND created_at <= ?
-            ORDER BY created_at DESC
-            LIMIT ?
+            WHERE session_id = ? AND source = ? AND status = 'final'
+            ORDER BY created_at ASC
             """,
-            (session_id, source, created_at, limit),
+            (session_id, source),
         ).fetchall()
-        return [dict(row) for row in reversed(rows)]
+        return [dict(row) for row in rows]
 
     def get_utterance(self, utterance_id: str, session_id: str) -> dict[str, Any] | None:
         row = self.connection.execute(
@@ -252,16 +245,16 @@ class Storage:
         self.connection.commit()
         return cursor.rowcount > 0
 
-    def recent_completed_actions(self, session_id: str, limit: int = 5) -> list[dict[str, Any]]:
+    def session_completed_actions(self, session_id: str) -> list[dict[str, Any]]:
+        """Every answer given in the session (no "no question yet" replies), oldest first."""
         rows = self.connection.execute(
             """
             SELECT * FROM actions
             WHERE session_id = ? AND status = 'completed' AND response != ''
               AND response NOT LIKE '(No question yet%'
-            ORDER BY completed_at DESC
-            LIMIT ?
+            ORDER BY created_at ASC
             """,
-            (session_id, limit),
+            (session_id,),
         ).fetchall()
         return [dict(row) for row in rows]
 

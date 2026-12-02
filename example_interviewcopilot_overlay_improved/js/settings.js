@@ -78,7 +78,7 @@ const PROMPT_FIELDS = [
     ["Previous rounds", "previous_interview_context"],
     ["Guardrails", "additional_instructions"],
 ];
-const RULES_CHARS = 4600; // fixed rules in prompt_builder.py, approximate
+const RULES_CHARS = 5700; // fixed rules in prompt_builder.py, approximate
 const TOKENS_WARN = 6000;
 const TOKENS_HIGH = 10000;
 

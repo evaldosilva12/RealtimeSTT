@@ -3,8 +3,8 @@
 Layout goals:
 - `system` is stable per profile (rules + resume + job + guardrails), so the
   provider can cache the prefix. Nothing in it changes between clicks.
-- `user` only has what changes per click: conversation, earlier answers,
-  selected text and task.
+- `user` only has what changes per click: the interview so far (it only grows,
+  so it is cacheable too), then notes, selected text and task.
 - No truncation of profile data. Empty fields are skipped.
 """
 
@@ -47,11 +47,16 @@ You are a real-time interview copilot. You write exactly what the candidate will
 </answer_rules>
 
 <transcript_rules>
-- The conversation comes from automatic speech recognition. It can have wrong words, missing punctuation, cut-off sentences and more than one speaker. Infer the real question.
-- If the selected text is cut off or is not a question, use the earlier conversation to find the question that is still waiting for an answer.
+- <interview_so_far> is the whole interview until now, oldest first. "Interviewer:" lines are the other people on the call. "Me (suggested ...):" lines are what you gave me earlier. My own voice is not recorded, so assume I said something close to each suggestion.
+- <selected_text> is the newest speech from the interviewer. It is the part to respond to now.
+- Everything the interviewer says comes from automatic speech recognition. It can have wrong words, missing punctuation, cut-off sentences and more than one speaker. Infer the real question.
+- If the selected text is cut off or is not a question, use the interview so far to find the question that is still waiting for an answer.
+- A follow-up ("tell me more about that", "why?", "what happened next?", "how did you do it?") refers to my last suggested answer. Continue that same story with new detail from the resume. Do not start a different story.
+- Stay consistent with everything I already said in the interview: same employers, same dates, same numbers, same facts. Never contradict an earlier suggested answer.
 - If nobody has asked anything yet, do not invent a question or answer one that was not asked. This includes small talk fillers ("great", "interesting", "thanks"), lead-ins ("let's start with the basics", "I have a few questions"), a topic announced without its question ("we care a lot about SOC 2"), and the other person giving context or telling a story. Reply only with: (No question yet. Keep listening.) Exception: a greeting or "how are you" is a real question.
 - <interview_notes> are my private notes about this interview (what I already told them, who is who). Use them for continuity. Never read them out.
-- Do not reuse the opening, example, key phrases or closing found in <already_suggested>. Pick a different real example or angle when one exists.
+- For a new question, do not reuse the opening, example, key phrases or closing of an earlier suggested answer. Pick a different real example or angle when one exists.
+- <already_suggested> has answers you already gave for this same selected text. I am asking again because I want another option. Keep the same true facts, but change the opening, the order and the focus: lead with a different detail, or use a different real example when the resume has one.
 </transcript_rules>
 """.strip()
 
@@ -115,20 +120,24 @@ def build_system(profile: dict[str, Any]) -> str:
 def build_user(
     action_type: str,
     selected_text: str,
-    conversation_before: list[str],
-    previous_answers: list[dict[str, str]],
+    interview_log: list[str],
+    already_suggested: list[dict[str, str]],
     previous_draft: str = "",
     response_style: str = "Natural",
     response_mode: str = "normal",
     my_notes: str = "",
 ) -> str:
-    """Only what changes per click."""
+    """Only what changes per click.
+
+    The interview log comes first because it only grows between requests: the provider can
+    cache it together with the system prompt. Everything after it changes on every click.
+    """
     parts: list[str] = []
-    if conversation_before:
-        parts.append("<conversation_before_selection>\n" + "\n".join(conversation_before) + "\n</conversation_before_selection>")
-    if previous_answers:
+    if interview_log:
+        parts.append("<interview_so_far>\n" + "\n".join(interview_log) + "\n</interview_so_far>")
+    if already_suggested:
         lines = []
-        for index, item in enumerate(previous_answers, start=1):
+        for index, item in enumerate(already_suggested, start=1):
             lines.append(f"{index}. Question: {item['question']}\n   Answer I was given: {item['answer']}")
         parts.append("<already_suggested>\n" + "\n".join(lines) + "\n</already_suggested>")
     if my_notes.strip():

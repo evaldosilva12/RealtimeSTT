@@ -164,7 +164,7 @@ def fixed_messages(profile: dict, question) -> list[dict]:
     _, _, action_type, before, selected = question
     return [
         {"role": "system", "content": build_system(profile)},
-        {"role": "user", "content": build_user(action_type, selected, before, [], response_style=profile.get("response_style") or "Natural")},
+        {"role": "user", "content": build_user(action_type, selected, [f"Interviewer: {line}" for line in before], [], response_style=profile.get("response_style") or "Natural")},
     ]
 
 

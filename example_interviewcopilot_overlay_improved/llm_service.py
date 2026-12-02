@@ -114,13 +114,21 @@ class LLMService:
                     top_p=1,
                     stream=True,
                 )
+                finish_reason = ""
                 for chunk in stream:
+                    if not chunk.choices:
+                        continue
+                    finish_reason = chunk.choices[0].finish_reason or finish_reason
                     delta = chunk.choices[0].delta.content or ""
                     if not delta:
                         continue
                     output.append(delta)
                     asyncio.run_coroutine_threadsafe(on_delta(delta), loop).result(timeout=10)
+                if finish_reason == "length":
+                    raise LLMRequestError(f"{provider_label} {model} stopped at the output limit (answer cut off).")
                 return "".join(output)
+            except LLMRequestError:
+                raise
             except Exception as exc:
                 raise self._friendly_groq_error(exc, model, provider_label) from exc
 
@@ -244,6 +252,7 @@ class LLMService:
         started = time.perf_counter()
         first_delta_at: float | None = None
         usage: dict[str, Any] = {}
+        finish_reason = ""
         try:
             with urllib.request.urlopen(request, timeout=settings.llm_request_timeout_seconds) as response:
                 for raw_line in response:
@@ -265,6 +274,7 @@ class LLMService:
                     choices = body.get("choices") or []
                     if not choices:
                         continue
+                    finish_reason = choices[0].get("finish_reason") or finish_reason
                     delta = choices[0].get("delta", {}).get("content") or ""
                     if delta:
                         if first_delta_at is None:
@@ -281,6 +291,9 @@ class LLMService:
             raise LLMRequestError("OpenAI request timed out.") from exc
 
         self._log_openai_usage(model, started, first_delta_at, usage)
+        if finish_reason == "length":
+            # The provider says the answer hit the token cap: do not show a cut-off answer as complete.
+            raise LLMRequestError(f"OpenAI {model} stopped at the output limit (answer cut off).")
         return "".join(chunks).strip()
 
     @staticmethod

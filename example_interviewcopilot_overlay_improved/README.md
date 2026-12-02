@@ -103,10 +103,14 @@ effort with `OPENAI_REASONING_EFFORT` (Sol does not accept `none`).
 
 `prompt_builder.py` builds two messages. `system` is stable per profile
 (rules, resume, cover letter, job description, guardrails from the profile's
-"additional instructions") so the provider can cache it. `user` only carries
-the conversation before the selected text, the last answers, the selected text
-and the task. Profile data is never truncated. The server log prints the first
-token time and cached tokens for each OpenAI answer.
+"additional instructions") so the provider can cache it. `user` carries the
+whole interview so far (everything the interviewer said and every answer that
+was suggested, oldest first), then the interview notes, the selected text and
+the task. Profile data is never truncated, and the interview is only trimmed
+after about 80,000 characters (well over one hour). An answer that the provider
+reports as cut off at the output limit is not shown as complete: the next
+model in the chain is tried. The server log prints the first token time and
+cached tokens for each OpenAI answer.
 
 `compare_prompts.py` re-runs a fixed set of interview questions across models
 and guardrails (the profile's own versus a fixed set) and writes
@@ -115,8 +119,8 @@ and guardrails (the profile's own versus a fixed set) and writes
 ## Live Interview Reliability
 
 The control window and overlay include a `Quick` action for faster, shorter
-answers. Quick mode keeps the full resume, but uses less live transcript,
-hidden context and previous answer memory, and caps the response length.
+answers. Quick mode sends the same context and caps the response length
+(at most 90 words).
 
 Optional `.env` knobs:
 
