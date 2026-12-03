@@ -19,6 +19,10 @@ const recruiterNotes = document.getElementById("recruiterNotes");
 const personalNotes = document.getElementById("personalNotes");
 const previousInterviewContext = document.getElementById("previousInterviewContext");
 const additionalInstructions = document.getElementById("additionalInstructions");
+const preparedAnswers = document.getElementById("preparedAnswers");
+const generalPreparedAnswers = document.getElementById("generalPreparedAnswers");
+const summarizeSession = document.getElementById("summarizeSession");
+const summaryStatus = document.getElementById("summaryStatus");
 const profileStatus = document.getElementById("profileStatus");
 const newProfile = document.getElementById("newProfile");
 const saveProfile = document.getElementById("saveProfile");
@@ -60,6 +64,8 @@ const profileFields = {
     personal_notes: personalNotes,
     previous_interview_context: previousInterviewContext,
     additional_instructions: additionalInstructions,
+    prepared_answers: preparedAnswers,
+    general_prepared_answers: generalPreparedAnswers,
 };
 
 const GUARDRAILS_TEMPLATE = [
@@ -82,11 +88,14 @@ const PROMPT_FIELDS = [
     ["Notes", "personal_notes"],
     ["Previous rounds", "previous_interview_context"],
     ["Guardrails", "additional_instructions"],
+    ["Prepared answers", "prepared_answers"],
+    ["Prepared (all interviews)", "general_prepared_answers"],
 ];
-const RULES_CHARS = 6500; // fixed rules in prompt_builder.py, approximate
+const RULES_CHARS = 10900; // fixed rules in prompt_builder.py, approximate
 const INTERVIEW_TYPE_CHARS = 600; // one interview type block in prompt_builder.py, approximate
-const TOKENS_WARN = 6000;
-const TOKENS_HIGH = 10000;
+// Measured with ~11,000 tokens (prepared answers included): no slower than ~6,000, because the prefix is cached.
+const TOKENS_WARN = 14000;
+const TOKENS_HIGH = 20000;
 
 export function initSettings() {
     openSettings.addEventListener("click", () => {
@@ -129,6 +138,14 @@ export function initSettings() {
         }
     });
     insertGuardrailsTemplate.addEventListener("click", () => addGuardrails(GUARDRAILS_TEMPLATE));
+    summarizeSession.addEventListener("click", () => {
+        summarizeSession.disabled = true;
+        setSummaryStatus("Summarizing the last session... this takes about 20 seconds.");
+        if (!sendJson({ type: "session.summarize" })) {
+            summarizeSession.disabled = false;
+            setSummaryStatus("Not connected to the server.", true);
+        }
+    });
     profileSelect.addEventListener("change", () => {
         const target = profileSelect.value;
         const dirty = !readinessDirty.hidden;
@@ -251,6 +268,36 @@ export function handleAnalysisEvent(event) {
     }
 }
 
+export function handleSummaryEvent(event) {
+    if (event.type === "session.summary.started") {
+        summarizeSession.disabled = true;
+        return;
+    }
+    summarizeSession.disabled = false;
+    if (event.type === "session.summary.error") {
+        setSummaryStatus(event.message || "The summary failed.", true);
+        return;
+    }
+    if (event.type !== "session.summary.completed" || !event.text) {
+        return;
+    }
+    const current = previousInterviewContext.value.trim();
+    if (current.includes(event.text.trim())) {
+        setSummaryStatus("That session is already in the box above.");
+        return;
+    }
+    previousInterviewContext.value = current ? `${current}\n\n${event.text.trim()}` : event.text.trim();
+    updateReadiness();
+    const when = new Date(event.started_at * 1000).toLocaleString();
+    setSummaryStatus(`Added the session of ${when}. Review it, then click Save Interview.`);
+}
+
+function setSummaryStatus(message, isError = false) {
+    summaryStatus.hidden = !message;
+    summaryStatus.textContent = message;
+    summaryStatus.classList.toggle("is-error", isError);
+}
+
 function setAnalysisStatus(message, isError = false) {
     analysisStatus.hidden = !message;
     analysisStatus.textContent = message;
@@ -336,7 +383,7 @@ function updateReadiness() {
         : null;
     const dirty = saved
         ? Object.keys(profileFields).some((key) => (form[key] || "") !== String(saved[key] || (key === "response_style" ? "Natural" : "")))
-        : Object.values(form).some((value, index) => index > 0 && value && value !== "Natural");
+        : Object.entries(form).some(([key, value]) => key !== "id" && key !== "general_prepared_answers" && value && value !== "Natural");
     readinessDirty.hidden = !dirty;
 }
 
@@ -380,6 +427,9 @@ function blankProfile() {
         personal_notes: "",
         previous_interview_context: "",
         additional_instructions: "",
+        prepared_answers: "",
+        // Shared by every interview: a new interview starts with the saved text, not empty.
+        general_prepared_answers: state.activeProfile?.general_prepared_answers || "",
         response_style: "Natural",
         interview_type: "",
     };

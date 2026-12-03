@@ -109,6 +109,27 @@ async def handle_json(message: dict[str, Any]) -> None:
         await emit({"type": "profile.analysis.completed", **result})
         return
 
+    if message_type == "session.summarize":
+        # The running session when it has answers; otherwise the last one that does (after a restart).
+        target_id = session_id
+        if not storage.session_completed_actions(session_id):
+            latest = storage.latest_answered_session()
+            target_id = latest["id"] if latest else ""
+        profile = storage.get_active_interview_profile()
+        started_at = storage.session_started_at(target_id) if target_id else None
+        if action_service is None or not profile or started_at is None:
+            await emit({"type": "session.summary.error", "message": "There is no interview with answers to summarize yet."})
+            return
+        await emit({"type": "session.summary.started"})
+        try:
+            text = await action_service.summarize_session(target_id, started_at, profile)
+        except Exception as exc:
+            logging.exception("session summary failed")
+            await emit({"type": "session.summary.error", "message": str(exc)})
+            return
+        await emit({"type": "session.summary.completed", "text": text, "started_at": started_at})
+        return
+
     if message_type == "action.request":
         if action_service is None:
             await emit({"type": "action.error", "message": "Action service is not ready."})

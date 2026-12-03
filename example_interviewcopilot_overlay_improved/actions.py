@@ -15,7 +15,7 @@ from typing import Any
 
 from config import settings
 from llm_service import LLMRequestError, LLMService
-from prompt_builder import build_system, build_user
+from prompt_builder import build_system, build_user, prepared_answers_text
 from storage import Storage
 
 
@@ -43,6 +43,13 @@ INTERVIEW_LOG_MAX_CHARS = 80000
 INTERVIEW_LOG_DROP_STEP_CHARS = 20000
 OMITTED_LINE = "(The earliest part of the interview is not shown.)"
 LATER_ANSWERS_LIMIT = 3
+SUMMARY_ROUND_NAMES = {
+    "hr_screening": "HR screening",
+    "hiring_manager": "hiring manager or team",
+    "technical": "technical interview",
+    "executive": "director or executive",
+}
+ANSWERED_START_MIN_CHARS = 15  # letters; shorter pieces are not treated as a question of their own
 ANSWER_LABEL = "Me (suggested answer)"
 QUESTION_ACTIONS = {"ask_question", "clarify"}
 QUESTION_ACTIONS_LABEL = "Me (suggested question to ask)"
@@ -428,6 +435,33 @@ class ActionService:
         )
         return "Model request failed after fallback attempts. " + details
 
+    def _without_answered_start(self, session_id: str, source_text: str) -> str:
+        """Drop the start of the selection when the last answer was already given for it.
+
+        Happens when the interviewer goes on to a new question in the same stretch of speech:
+        the selection then holds the answered question followed by the new one.
+        """
+        answered = [
+            action for action in self.storage.session_completed_actions(session_id)
+            if action["action_type"] not in QUESTION_ACTIONS | NOT_SPOKEN_ACTIONS
+        ]
+        if not answered:
+            return source_text
+        previous = self._letters(answered[-1]["source_text"])
+        if len(previous) < ANSWERED_START_MIN_CHARS or not self._letters(source_text).startswith(previous):
+            return source_text
+        seen = 0
+        for index, char in enumerate(source_text):
+            if seen == len(previous):
+                rest = source_text[index:].lstrip(" .,;:!?-")
+                return rest if len(self._letters(rest)) >= ANSWERED_START_MIN_CHARS else source_text
+            seen += char.isalnum()
+        return source_text
+
+    @staticmethod
+    def _letters(text: str) -> str:
+        return "".join(char.lower() for char in text if char.isalnum())
+
     def _build_messages(
         self,
         session_id: str,
@@ -440,6 +474,8 @@ class ActionService:
         profile = self.storage.get_active_interview_profile() or self.storage.ensure_default_interview_profile()
         quick = response_mode == "quick"
         interview_log, later_answers, log_info = self._interview_context(session_id, action_type, source_text, payload)
+        if action_type != "improve_answer":
+            source_text = self._without_answered_start(session_id, source_text)
         previous_draft = str(payload.get("previous_response") or "").strip()
         my_notes = self.storage.interview_notes_text(profile["id"], limit=200) if profile.get("id") else ""
         style = profile.get("response_style") or "Natural"
@@ -455,6 +491,8 @@ class ActionService:
             response_mode,
             my_notes,
             str(profile.get("interview_type") or ""),
+            f"{profile.get('target_role') or ''} {profile.get('company_name') or ''} {profile.get('name') or ''}",
+            bool(prepared_answers_text(profile)),
         )
         messages = [
             {"role": "system", "content": system_text},
@@ -502,7 +540,7 @@ class ActionService:
                 "groq_secondary": settings.groq_text_model if self.llm.secondary_enabled else "",
             },
             "context_priority": [
-                "System: rules, resume, job description, guardrails (stable, cached)",
+                "System: rules, resume, job description, prepared answers, guardrails (stable, cached)",
                 "Interview so far: everything the interviewer said and every answer suggested, oldest first",
                 "Answers already suggested for this same selection (to avoid repetition)",
                 "Interview notes",
@@ -640,6 +678,8 @@ class ActionService:
         sections = [
             ("Resume", "resume_text"),
             ("Extra facts written by the candidate (true, same weight as the resume)", "extra_facts"),
+            ("Answers the candidate prepared for this interview (their facts are true)", "prepared_answers"),
+            ("Answers the candidate prepared for every interview (their facts are true)", "general_prepared_answers"),
             ("Job description", "job_description_text"),
             ("Cover letter", "cover_letter_text"),
             ("LinkedIn/profile", "linkedin_text"),
@@ -702,6 +742,62 @@ class ActionService:
             result["gaps"] = []
             result["clean_job_description"] = ""
         return result
+
+    async def summarize_session(self, session_id: str, started_at: float, profile: dict[str, Any]) -> str:
+        """Short record of one finished interview, to paste into the profile's previous rounds."""
+        rows = [(row["created_at"], f"Interviewer: {row['text']}") for row in self.storage.session_utterances(session_id)]
+        answers = self.storage.session_completed_actions(session_id)
+        if not answers:
+            raise RuntimeError("That session has no answers to summarize.")
+        for action in answers:
+            if action["action_type"] in NOT_SPOKEN_ACTIONS:
+                continue
+            label = QUESTION_ACTIONS_LABEL if action["action_type"] in QUESTION_ACTIONS else ANSWER_LABEL
+            rows.append((action["created_at"], f"{label}: {action['response']}"))
+        log, _ = self._trim_log([line for _, line in sorted(rows, key=lambda row: row[0])])
+        day = datetime.date.fromtimestamp(started_at).isoformat()
+        round_name = SUMMARY_ROUND_NAMES.get(str(profile.get("interview_type") or ""), "interview")
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You write a short record of a job interview for the candidate. It will be given to an AI copilot "
+                    "in the next interview round with the same company, so the candidate stays consistent. "
+                    "Use only what is in the transcript. Never add facts. The interviewer lines come from automatic "
+                    "speech recognition and can have wrong words."
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    "<transcript>\n" + "\n".join(log) + "\n</transcript>\n\n"
+                    "The lines that start with Me (suggested ...) are the answers the candidate was given to say. "
+                    "Assume the candidate said something close to them.\n\n"
+                    f"Write the record in plain text, at most 260 words. Start with this line: Round on {day} "
+                    f"({round_name}). Add the interviewer's name to that line only if the transcript gives it.\n"
+                    "Then these short sections, each with a label and brief lines that start with a dash. "
+                    "Leave a section out when the transcript has nothing for it:\n"
+                    "Topics they asked about: one line with the topics, in order.\n"
+                    "What I told them: every fact I committed to, with the exact numbers, dates, names and reasons "
+                    "(salary, start date, work authorization, location, why I left, which projects and results I used "
+                    "as examples).\n"
+                    "What they told me: facts about the role, the company, the salary range and the next steps.\n"
+                    "Questions I asked them.\n"
+                    "Write in first person as the candidate. No advice and no opinion on how it went."
+                ),
+            },
+        ]
+        text = await self.llm.complete_chat(
+            messages,
+            model=settings.openai_analysis_model,
+            temperature=0.2,
+            max_tokens=1500,
+            prefer_openai=True,
+        )
+        text = (text or "").strip()
+        if not text:
+            raise RuntimeError("The summary came back empty. Try again.")
+        return text
 
     @staticmethod
     def _parse_analysis(raw: str) -> dict[str, Any]:

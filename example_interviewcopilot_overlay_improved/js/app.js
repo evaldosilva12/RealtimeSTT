@@ -19,6 +19,7 @@ import { state } from "./state.js";
 import {
     initSettings,
     handleAnalysisEvent,
+    handleSummaryEvent,
     renderNotes,
     renderProfiles,
 } from "./settings.js";
@@ -88,6 +89,11 @@ function handleEvent(event) {
 
     if (event.type === "session.export_history") {
         handleSessionExportEvent(event);
+        return;
+    }
+
+    if (event.type.startsWith("session.summary.")) {
+        handleSummaryEvent(event);
         return;
     }
 

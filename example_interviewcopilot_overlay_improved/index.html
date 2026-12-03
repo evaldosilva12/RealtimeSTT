@@ -220,6 +220,16 @@
                     <button id="useCleanJobDescription" type="button">Use this job description</button>
                 </div>
             </section>
+            <label>
+                Prepared answers: this interview only
+                <textarea id="preparedAnswers" rows="6" placeholder="Why do you want to work here?&#10;There are two main reasons. First, ...&#10;&#10;Salary expectations?&#10;I was thinking around ..."></textarea>
+                <small>Answers you wrote and rehearsed. One question (a few words are enough), then your answer on the next lines. When the interviewer asks it, you get your own text back. Company, role and salary answers go here.</small>
+            </label>
+            <label>
+                Prepared answers: every interview
+                <textarea id="generalPreparedAnswers" rows="6" placeholder="Tell me about yourself&#10;Sure! I help businesses ...&#10;&#10;How do you handle pressure?&#10;I try to stay organized ..."></textarea>
+                <small>Shared by all interviews: saving here changes it for every one of them. Put the answers about yourself that do not depend on the company.</small>
+            </label>
             <section class="guardrails-box" id="guardrailsBox">
                 <label>
                     Guardrails: what I must NOT claim
@@ -257,6 +267,11 @@
                         Previous interview context
                         <textarea id="previousInterviewContext" rows="4"></textarea>
                     </label>
+                    <div class="guardrails-foot">
+                        <small>After a round, add a short record of it here (what they asked, what you told them). Duplicate this interview for the next round to carry it over. Takes about 20 seconds.</small>
+                        <button id="summarizeSession" type="button">Add last session summary</button>
+                    </div>
+                    <div id="summaryStatus" class="analysis-status" hidden></div>
                 </div>
             </details>
             <details>

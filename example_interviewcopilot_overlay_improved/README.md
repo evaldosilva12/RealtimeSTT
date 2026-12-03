@@ -120,6 +120,35 @@ resume (salary expectation, start date, location, project details) and counts
 like the resume. Without a salary or date there, the answer stays open and
 gives no number. Use Duplicate to keep one profile per round.
 
+"Prepared answers" holds answers you wrote and rehearsed: a question (a few
+words are enough), then your answer on the next lines. They go into `system`
+as `<prepared_answers>`, so they are cached and need no extra request. When the
+interviewer asks one of them, in any wording, the model gives your text back
+almost word for word; for other questions it copies their voice. There are two
+boxes: one for this interview (company, role, salary) and one shared by every
+interview (answers about yourself). The shared one is stored once, in
+`app_state`, and saving it in any profile changes it for all of them.
+`replay_session.py --prepared file.txt` tries a list of answers on a recorded
+session without saving it to any profile.
+
+To keep answers from repeating, `user` also carries a short list of the words
+and names (tools, systems, clients) that already appear in three or more
+suggested answers (`<said_too_often>`, built in `prompt_builder.py`). Employer
+names, the words of the current question and the role and company of the
+interview are never listed. When the selected text starts with a question that
+the last answer already covered, only the new part is sent as the question.
+
+After a round, "Add last session summary" (interview setup, under Previous
+interview context) writes a short record of the session: what they asked, what
+you told them, what they told you. Review it, save, and duplicate the interview
+for the next round so the answers stay consistent with the earlier one.
+
+`replay_session.py` requests every answer of a recorded session again with the
+current prompts, on a temporary copy of the database, and compares the recorded
+and the new answers (most repeated words and names, `--count` patterns, and a
+side-by-side file in `replay_results/`). Use it after changing a prompt. Pass
+`--profile` when the session was recorded with another interview.
+
 `compare_prompts.py` re-runs a fixed set of interview questions across models
 and guardrails (the profile's own versus a fixed set) and writes
 `compare_results/`. Every config uses the same prompt layout.

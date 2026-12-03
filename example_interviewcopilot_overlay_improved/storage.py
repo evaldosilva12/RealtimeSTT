@@ -8,6 +8,7 @@ from typing import Any
 
 # Keys of the interview types the profile form offers. prompt_builder.py has the text for each.
 INTERVIEW_TYPES = {"hr_screening", "hiring_manager", "technical", "executive"}
+GENERAL_PREPARED_ANSWERS_KEY = "general_prepared_answers"
 
 
 class Storage:
@@ -72,6 +73,7 @@ class Storage:
                 response_style TEXT NOT NULL DEFAULT 'Natural',
                 interview_type TEXT NOT NULL DEFAULT '',
                 extra_facts TEXT NOT NULL DEFAULT '',
+                prepared_answers TEXT NOT NULL DEFAULT '',
                 archived INTEGER NOT NULL DEFAULT 0,
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL
@@ -85,7 +87,7 @@ class Storage:
         )
         # Columns added after the first release: databases created before them get the column here.
         existing = {row["name"] for row in self.connection.execute("PRAGMA table_info(interview_profiles)")}
-        for column in ("interview_type", "extra_facts"):
+        for column in ("interview_type", "extra_facts", "prepared_answers"):
             if column not in existing:
                 self.connection.execute(
                     f"ALTER TABLE interview_profiles ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
@@ -271,6 +273,26 @@ class Storage:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def session_started_at(self, session_id: str) -> float | None:
+        row = self.connection.execute("SELECT started_at FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        return float(row["started_at"]) if row else None
+
+    def latest_answered_session(self) -> dict[str, Any] | None:
+        """The most recent session in which at least one answer was given."""
+        row = self.connection.execute(
+            """
+            SELECT s.id, s.started_at FROM sessions s
+            WHERE EXISTS (
+                SELECT 1 FROM actions a
+                WHERE a.session_id = s.id AND a.status = 'completed' AND a.response != ''
+                  AND a.response NOT LIKE '(No question yet%'
+            )
+            ORDER BY s.started_at DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        return dict(row) if row else None
+
     def export_session_history(self, session_id: str) -> str:
         utterances = self.connection.execute(
             """
@@ -337,6 +359,7 @@ class Storage:
                 "response_style": "Natural",
                 "interview_type": "",
                 "extra_facts": "",
+                "prepared_answers": "",
                 "archived": 0,
             }
         )
@@ -414,9 +437,9 @@ class Storage:
                 id, name, target_role, company_name, resume_text, job_description_text,
                 cover_letter_text, linkedin_text, company_info, recruiter_notes,
                 personal_notes, previous_interview_context, additional_instructions,
-                response_style, interview_type, extra_facts, archived, created_at, updated_at
+                response_style, interview_type, extra_facts, prepared_answers, archived, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 name = excluded.name,
                 target_role = excluded.target_role,
@@ -433,6 +456,7 @@ class Storage:
                 response_style = excluded.response_style,
                 interview_type = excluded.interview_type,
                 extra_facts = excluded.extra_facts,
+                prepared_answers = excluded.prepared_answers,
                 archived = excluded.archived,
                 updated_at = excluded.updated_at
             """,
@@ -453,11 +477,21 @@ class Storage:
                 cleaned["response_style"],
                 cleaned["interview_type"],
                 cleaned["extra_facts"],
+                cleaned["prepared_answers"],
                 int(cleaned["archived"]),
                 created_at,
                 now,
             ),
         )
+        if "general_prepared_answers" in data:
+            # Shared by every interview, so it lives outside the profile row.
+            self.connection.execute(
+                """
+                INSERT INTO app_state (key, value) VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (GENERAL_PREPARED_ANSWERS_KEY, str(data.get("general_prepared_answers") or "").strip()),
+            )
         self.connection.commit()
         return self.get_interview_profile(profile_id) or {}
 
@@ -514,10 +548,19 @@ class Storage:
             "response_style": style,
             "interview_type": interview_type,
             "extra_facts": str(data.get("extra_facts") or "").strip(),
+            "prepared_answers": str(data.get("prepared_answers") or "").strip(),
             "archived": bool(data.get("archived", False)),
         }
 
     def _profile_from_row(self, row: sqlite3.Row) -> dict[str, Any]:
         data = dict(row)
         data["archived"] = bool(data["archived"])
+        data["general_prepared_answers"] = self.general_prepared_answers()
         return data
+
+    def general_prepared_answers(self) -> str:
+        """Prepared answers that apply to every interview. Each profile also has its own."""
+        row = self.connection.execute(
+            "SELECT value FROM app_state WHERE key = ?", (GENERAL_PREPARED_ANSWERS_KEY,)
+        ).fetchone()
+        return row["value"] if row else ""
