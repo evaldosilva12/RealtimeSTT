@@ -54,6 +54,34 @@ export function buildMergeRequest(item, previousItem) {
     };
 }
 
+// What the interviewer said after `asked`, the text an answer was requested for while they were
+// still talking. `finalText` is the final transcript of that same speech. Returns "" when nothing
+// worth an answer came after it, or when the two texts cannot be lined up.
+// The live and the final transcript come from different models, so the last words of `asked` may
+// differ: up to three of them are skipped, and the words that follow them in the final text are then
+// not counted as new.
+const HEARD_AFTER_MIN_WORDS = 4;
+
+export function heardAfter(asked, finalText) {
+    const key = (word) => word.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const askedKeys = String(asked || "").split(/\s+/).map(key).filter(Boolean);
+    const finalWords = String(finalText || "").split(/\s+/).filter((word) => key(word));
+    const finalKeys = finalWords.map(key);
+    for (let skipped = 0; skipped <= 3; skipped += 1) {
+        const end = askedKeys.length - skipped;
+        for (let size = Math.min(6, end); size >= 3; size -= 1) {
+            const needle = askedKeys.slice(end - size, end).join(" ");
+            for (let start = finalKeys.length - size; start >= 0; start -= 1) {
+                if (finalKeys.slice(start, start + size).join(" ") === needle) {
+                    const rest = finalWords.slice(start + size);
+                    return rest.length >= HEARD_AFTER_MIN_WORDS + skipped ? rest.join(" ") : "";
+                }
+            }
+        }
+    }
+    return "";
+}
+
 export function markAnswered(actionId, items) {
     return markAnsweredUpTo(actionId, Math.max(...items.map((item) => item.created_at)));
 }

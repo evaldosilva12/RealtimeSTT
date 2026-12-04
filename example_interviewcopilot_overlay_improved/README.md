@@ -60,6 +60,14 @@ nothing new arrived, it answers the latest speech again. A reply of "no question
 yet" gives that speech back to the next Answer. A line above the answer shows
 which question it is for.
 
+A click on the speech that is still coming in (or a prepared answer opened at
+that moment) answers what was heard until then. When the final transcript of
+that speech brings at least four more words, a line under the answer shows what
+was added ("+ Then asked: ...") and what to say about it is written below. The
+answer you are reading is not changed, and nothing is added when the rest asks
+nothing new. A wrong word in the live text that the final text corrects is not
+detected.
+
 A small dot next to the overlay title shows connection health (green ready,
 amber starting, red problem). Hover it for details. If a shortcut is already
 taken by another app, the dot turns amber and lists it.

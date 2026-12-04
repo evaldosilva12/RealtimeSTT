@@ -181,6 +181,15 @@ BANK_NOTE = (
     "Write sentences only for a part that no entry answers."
 )
 
+# Replaces the task when the answer was requested before the interviewer had finished (see overlay.js).
+CONTINUATION_TASK = (
+    "The interviewer kept talking after I asked for my last suggested answer, so that answer covers only "
+    "the first part of what they said. The selected text is what came after it. Write only what I should add, "
+    "to say right after that answer: answer what the new part asks, and do not repeat what that answer already "
+    "says. If the new part asks nothing that the answer leaves open (a filler, the rest of the same question, "
+    "the same question in other words, or a remark), reply only with: (No question yet. Keep listening.)"
+)
+
 QUICK_NOTE = "Quick mode: at most 90 words, 1-2 short paragraphs, only the strongest evidence."
 
 
@@ -332,6 +341,7 @@ def build_user(
     bank_candidates: list[dict[str, Any]] | None = None,
     bank_used: list[str] | None = None,
     has_bank: bool = False,
+    continuation: bool = False,
 ) -> str:
     """Only what changes per click.
 
@@ -359,7 +369,8 @@ def build_user(
         parts.append(_field("bank_used", ", ".join(bank_used or [])))
         parts.append(_field("bank_candidates", bank_candidates_text(bank_candidates or [])))
     parts.append(_field("selected_text", selected_text or "(none)"))
-    parts.append(_field("task", TASKS.get(action_type, "Write a short, useful reply I can say.")))
+    task = CONTINUATION_TASK if continuation else TASKS.get(action_type, "Write a short, useful reply I can say.")
+    parts.append(_field("task", task))
     style = STYLES.get(response_style, STYLES["Natural"])
     if interview_type in LISTENER_NOTES:
         style = f"{style} {LISTENER_NOTES[interview_type]}"

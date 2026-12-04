@@ -659,6 +659,7 @@ class ActionService:
             bank_candidates,
             bank_used,
             bool(bank_entries),
+            continuation=bool(payload.get("continuation")),
         )
         messages = [
             {"role": "system", "content": system_text},

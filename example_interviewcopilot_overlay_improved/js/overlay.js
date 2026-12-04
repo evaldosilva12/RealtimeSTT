@@ -9,6 +9,7 @@ import {
 import { connectSocket, sendJson } from "./socket.js";
 import {
     buildMergeRequest,
+    heardAfter,
     markAnswered,
     markAnsweredUpTo,
     newestUtterances,
@@ -110,10 +111,9 @@ function refreshResponse() {
 
 // Paragraphs are separate blocks with a small gap (a blank line would waste a full line of height).
 // With "lines" on, every sentence also starts on its own line, which is easier to follow when reading aloud.
-function setResponseText(text) {
-    renderedText = String(text);
-    const paragraphs = renderedText.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
-    responseBody.replaceChildren(...paragraphs.map((part) => {
+function paragraphNodes(text) {
+    const paragraphs = String(text).split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+    return paragraphs.map((part) => {
         const paragraph = document.createElement("p");
         if (prefs.lines) {
             for (const sentence of part.split(/(?<=[.!?])\s+/)) {
@@ -126,7 +126,23 @@ function setResponseText(text) {
             paragraph.textContent = part;
         }
         return paragraph;
-    }));
+    });
+}
+
+// Shown under the answer when the interviewer went on after the answer was requested:
+// { label: what they added, text: what to add to the answer ("" while it is being written) }.
+let extra = null;
+
+function setResponseText(text) {
+    renderedText = String(text);
+    const nodes = paragraphNodes(renderedText);
+    if (extra) {
+        const label = document.createElement("div");
+        label.className = "response-more";
+        label.textContent = extra.label;
+        nodes.push(label, ...paragraphNodes(extra.text));
+    }
+    responseBody.replaceChildren(...nodes);
 }
 
 // A short line above the answer: which question it is for.
@@ -182,6 +198,7 @@ function showHistoryEntry(index) {
         return;
     }
     historyIndex = index;
+    extra = null;
     currentLabel = entry.label;
     activeResponse.className = "active-response";
     responseQuestion.hidden = !entry.label;
@@ -301,8 +318,107 @@ function handleAutoEvent(event) {
 function manual(callback) {
     return (...args) => {
         cancelAuto();
+        dropMore();
         return callback(...args);
     };
+}
+
+// ---- The interviewer went on after an answer was requested.
+// A click on the speech that is still coming in, or a prepared answer opened at that moment, answers
+// only what was heard until then. When the final transcript brings more, a line under the answer
+// says what was added, and what to say about it is written below. The answer itself is not touched.
+const answeredLive = new Map(); // utterance id -> { actionId, text }: answered before the speech ended
+const more = { actionId: null, queued: null };
+
+function rememberLiveAnswer(utteranceId, actionId, text) {
+    if (utteranceId && actionId) {
+        answeredLive.set(utteranceId, { actionId, text });
+    }
+}
+
+function forgetLiveAnswer(actionId) {
+    for (const [utteranceId, item] of answeredLive) {
+        if (item.actionId === actionId) {
+            answeredLive.delete(utteranceId);
+        }
+    }
+}
+
+function answerCard(item) {
+    if (!item.isLive) {
+        return requestAnswerFor(item);
+    }
+    // The card shows only the end of a long speech: the request gets all of it.
+    const actionId = requestAnswerFor({ ...item, text: item.fullText });
+    rememberLiveAnswer(item.utterance_id.replace(/-live$/, ""), actionId, item.fullText);
+    return actionId;
+}
+
+function checkLiveAnswer(event) {
+    const early = answeredLive.get(event.utterance_id);
+    if (!early) {
+        return;
+    }
+    answeredLive.delete(event.utterance_id);
+    // The whole speech now counts as answered, so Answer and Auto do not take it again.
+    markAnsweredUpTo(`${early.actionId}-final`, event.created_at + 1);
+    const rest = early.actionId === activeActionId && historyIndex === 0 ? heardAfter(early.text, event.text) : "";
+    if (!rest) {
+        return;
+    }
+    more.queued = { text: rest, utteranceId: event.utterance_id };
+    extra = { label: `+ Then asked: ${pickQuestion(rest)}`, text: "" };
+    setResponseText(renderedText);
+    fitResponse();
+    startMore();
+}
+
+// Waits for the answer on screen to finish: the request for the rest builds on it.
+function startMore() {
+    if (!more.queued || more.actionId || activeResponse.classList.contains("running")) {
+        return;
+    }
+    const { text, utteranceId } = more.queued;
+    more.queued = null;
+    more.actionId = sendAction("answer_as_me", {
+        text,
+        utterance_id: `${utteranceId}-0`,
+        continuation: true,
+        response_mode: "quick",
+    });
+}
+
+function dropMore() {
+    if (more.actionId) {
+        sendJson({ type: "action.cancel", action_id: more.actionId });
+    }
+    more.actionId = null;
+    more.queued = null;
+    if (extra) {
+        extra = null;
+        setResponseText(renderedText);
+    }
+}
+
+function handleMoreEvent(event) {
+    if (event.type === "action.completed") {
+        const text = (event.response || "").trim();
+        more.actionId = null;
+        if (!extra || !text || isNoQuestion(text)) {
+            extra = null;
+        } else {
+            extra.text = text;
+            if (history[0] && history[0].text === renderedText) {
+                history[0].text = `${renderedText}\n\n${text}`;
+            }
+        }
+        setResponseText(renderedText);
+        fitResponse();
+    } else if (event.type === "action.cancelled" || event.type === "action.error") {
+        more.actionId = null;
+        extra = null;
+        setResponseText(renderedText);
+    }
 }
 
 function toggleAuto() {
@@ -324,7 +440,6 @@ const bank = {
     utterances: new Map(), // utterance id -> { created_at, options: Map(entry id -> option) }
     staleIds: new Set(), // speech that already got an answer: dropped when newer speech brings options
     openId: "",
-    shownWhileLive: new Map(), // utterance id -> action id, for an option opened before the speech was final
 };
 
 function handleBankSuggestions(event) {
@@ -400,6 +515,7 @@ function showBankOption(option) {
         return;
     }
     cancelAuto();
+    dropMore();
     const actionId = crypto.randomUUID();
     const latest = newestUtterances(1);
     const message = { type: "bank.show", action_id: actionId, entry_id: option.id, text: option.part };
@@ -407,7 +523,7 @@ function showBankOption(option) {
         message.answered_up_to = markAnswered(actionId, latest);
     }
     if (livePreview && option.utteranceId === livePreview.utterance_id.replace(/-live$/, "")) {
-        bank.shownWhileLive.set(option.utteranceId, actionId);
+        rememberLiveAnswer(option.utteranceId, actionId, option.part);
     }
     sendJson(message);
 }
@@ -491,12 +607,7 @@ function handleEvent(event) {
 
     if (event.type === "transcript.final") {
         renderFinal(event);
-        const shownBy = bank.shownWhileLive.get(event.utterance_id);
-        if (shownBy) {
-            // A prepared answer was opened while this speech was still coming in: it is answered.
-            bank.shownWhileLive.delete(event.utterance_id);
-            markAnsweredUpTo(`${shownBy}-final`, event.created_at + 1);
-        }
+        checkLiveAnswer(event);
         scheduleAuto();
         return;
     }
@@ -518,7 +629,7 @@ function handleEvent(event) {
 
     if (event.type.startsWith("action.")) {
         syncAnswerMark(event);
-        if (event.type === "action.requested") {
+        if (event.type === "action.requested" && event.action_id !== more.actionId) {
             markBankAnswered(event);
         } else if (event.type === "action.completed") {
             markBankUsed(event.bank_ids);
@@ -534,6 +645,7 @@ function renderPartial(event) {
         source: "other",
         status: "live",
         text: compactLiveText(text),
+        fullText: text,
         created_at: event.created_at,
         isLive: true,
     } : null;
@@ -596,7 +708,7 @@ function renderTimeline() {
         text.className = "utterance-text";
         text.textContent = item.text;
         card.appendChild(text);
-        card.addEventListener("click", () => manual(requestAnswerFor)(item));
+        card.addEventListener("click", () => manual(answerCard)(item));
         timeline.appendChild(card);
     }
 }
@@ -612,8 +724,13 @@ function handleActionEvent(event) {
         handleAutoEvent(event);
         return;
     }
+    if (event.action_id && event.action_id === more.actionId) {
+        handleMoreEvent(event);
+        return;
+    }
 
     if (event.type === "action.requested") {
+        dropMore();
         activeActionId = event.action_id;
         activeResponseText = "";
         responseStatus.hidden = true;
@@ -653,6 +770,8 @@ function handleActionEvent(event) {
         activeResponse.className = "active-response";
         answerFinished(event.action_id, activeResponseText);
         if (showAnswerState(activeResponseText)) {
+            forgetLiveAnswer(event.action_id);
+            dropMore();
             responseQuestion.hidden = true;
             setResponseText("Listening... no question yet.");
             resumeAutoIfWaiting();
@@ -668,12 +787,15 @@ function handleActionEvent(event) {
         if (activeResponseText) {
             remember(currentLabel, activeResponseText);
         }
+        startMore();
         resumeAutoIfWaiting();
         return;
     }
 
     if (event.type === "action.cancelled" && event.action_id === activeActionId) {
         answerFinished(event.action_id, "", true);
+        forgetLiveAnswer(event.action_id);
+        dropMore();
         setResponseText(activeResponseText || event.message || "Cancelled.");
         activeResponse.className = "active-response";
         activeActionId = null;
@@ -683,6 +805,8 @@ function handleActionEvent(event) {
 
     if (event.type === "action.error") {
         answerFinished(event.action_id, "", true);
+        forgetLiveAnswer(event.action_id);
+        dropMore();
         setResponseText(event.message || "Action failed.");
         activeResponse.className = "active-response error";
         resumeAutoIfWaiting();
@@ -741,6 +865,7 @@ function clearResponse() {
     activeActionId = null;
     activeResponseText = "";
     responseStatus.hidden = true;
+    dropMore();
     setResponseText("Waiting for transcript or an action.");
     responseQuestion.hidden = true;
     activeResponse.className = "active-response";

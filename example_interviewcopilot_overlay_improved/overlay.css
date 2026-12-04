@@ -366,6 +366,15 @@ button:hover {
     margin-bottom: 0.15em;
 }
 
+.response-more {
+    margin: 0.7em 0 0.4em;
+    padding-top: 0.5em;
+    border-top: 1px solid var(--border);
+    color: var(--warn);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
 .response-body p:last-child {
     margin-bottom: 0;
 }

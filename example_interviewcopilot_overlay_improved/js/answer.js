@@ -78,6 +78,8 @@ export function isNoQuestion(text) {
 // Call when an action ends. A "no question" reply or a failure gives the speech back to the next Answer.
 export function answerFinished(actionId, text, failed = false) {
     if (failed || /^\(No question yet/.test(String(text || "").trim())) {
+        // "<id>-final" is set by the overlay when the answer was requested before the speech ended.
+        releaseAnswerMark(`${actionId}-final`);
         releaseAnswerMark(actionId);
     }
 }

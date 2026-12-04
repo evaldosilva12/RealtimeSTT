@@ -1,0 +1,8 @@
+[
+ {"text": "Hi, thanks for joining today. To start, can you tell me a little bit about yourself?", "do": "option"},
+ {"text": "Great, thank you. And why did you leave nine oh eight Engineering?", "do": "option"},
+ {"text": "What are your salary expectations, and when could you start?", "do": "answer"},
+ {"text": "What happens when you don't agree with a decision from your boss?", "do": "answer"},
+ {"text": "Okay, give me one second, I am just writing down some notes.", "do": "nothing"},
+ {"text": "Have you ever worked with a warehouse management system?", "do": "answer"}
+]

@@ -210,7 +210,9 @@ export function handleBankEvent(event) {
     const { profile = 0, general = 0 } = event.counts || {};
     const total = profile + general;
     const parts = [
-        total ? `${profile} for this interview, ${general} for every interview` : "No answer bank yet",
+        // Name the interview: the import goes to the active one, which may not be the one in the form.
+        `Active interview "${state.activeProfile?.name || "none"}": `
+        + (total ? `${profile} answers of its own, ${general} shared by every interview` : "no answer bank yet"),
     ];
     if (total) {
         parts.push(`${event.with_variants || 0} with other wordings`);
