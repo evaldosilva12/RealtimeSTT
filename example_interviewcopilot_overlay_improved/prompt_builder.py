@@ -87,6 +87,25 @@ You are a real-time interview copilot. You write exactly what the candidate will
 """.strip()
 
 
+# Added to the system prompt only when the interview has an answer bank (answer_bank.py).
+ANSWER_BANK_RULES = """
+<answer_bank_rules>
+- <answer_bank> lists answers I wrote and rehearsed before the interview. Each line is an id, then the question that entry answers. The app keeps the answer texts.
+- When the question to answer now asks the same thing as an entry, do not write the answer. Write only the marker [[id]] with the id of that entry, for example [[about-yourself]]. The app puts my own text in its place, word for word.
+- Match by meaning, not by wording: the interviewer will phrase it differently, and the speech recognition will add errors. For example, "give me a quick rundown of who you are" is the entry for "tell me about yourself".
+- Use an entry only when it answers the question that was asked. An entry on the same topic that answers a different question is not a match: then write the answer by the normal rules.
+- When the question has two or three parts and each part has an entry, write one marker for each part, in the order they were asked, each on its own line, and nothing else. Never more than three markers.
+- When the question asks more than the entries cover, write the marker first and then only the missing part, in a few short sentences, by the normal rules.
+- A marker wins over the length rules, <interview_type>, <style> and the rules against repeating myself. A number, name or fact in my own text is mine to say, including a salary number.
+- <bank_used> lists the ids I already gave in this interview. Do not use those again: the new question is asking for something else or for more. Answer it by the normal rules, with detail I have not said yet.
+- <already_suggested> showing the text of an entry means I want another option: write the answer yourself with the same facts and different wording. No marker.
+- <bank_candidates> has the full text of a few entries that a quick search found near the question. The search can be wrong, and the right entry may be one that is not shown. The facts in these texts are true and count like <candidate_facts>. When you write an answer yourself, write it like these texts: the same sentence length, the same simple words.
+- The rule about "no question yet" still applies. Never write a marker when nothing was asked.
+- Never write a marker when the task is something else than answering the interviewer: a question for the interviewer, a clarifying question, notes, a follow-up line, or improving a draft.
+</answer_bank_rules>
+""".strip()
+
+
 TASKS = {
     "answer_as_me": "Write the answer I should say to the selected question.",
     "answer_last_n": "Write the answer I should say to the latest question in the selected text.",
@@ -155,6 +174,12 @@ PREPARED_NOTE = (
 )
 # Tasks that write something else than the answer to a question: the prepared answer is not the reply.
 NO_PREPARED_NOTE_ACTIONS = {"clarify", "ask_question", "summarize_context", "next_step", "improve_answer"}
+
+BANK_NOTE = (
+    "Before writing, look in <answer_bank> for the entries that mean the same as what was asked. "
+    "For each part of the question that has an entry, write only its marker [[id]]. "
+    "Write sentences only for a part that no entry answers."
+)
 
 QUICK_NOTE = "Quick mode: at most 90 words, 1-2 short paragraphs, only the strongest evidence."
 
@@ -246,8 +271,22 @@ def prepared_answers_text(profile: dict[str, Any]) -> str:
     return own or general
 
 
-def build_system(profile: dict[str, Any]) -> str:
-    """Stable per profile. Candidate data first, guardrails last (high weight)."""
+def answer_bank_text(bank: list[dict[str, Any]]) -> str:
+    """One line per entry: the id and the question. The answers stay in the app."""
+    return "\n".join(f"{entry['id']}: {entry['question']}" for entry in bank)
+
+
+def bank_candidates_text(candidates: list[dict[str, Any]]) -> str:
+    return "\n\n".join(
+        f"[[{entry['id']}]] {entry['question']}\n{entry['answer']}" for entry in candidates
+    )
+
+
+def build_system(profile: dict[str, Any], bank: list[dict[str, Any]] | None = None) -> str:
+    """Stable per profile. Candidate data first, guardrails last (high weight).
+
+    `bank` is the answer bank of the interview (storage.answer_bank). Only the ids and questions
+    go into the prompt, so it stays stable until the bank is imported again."""
     role_header = "\n".join(
         line
         for line in (
@@ -271,6 +310,8 @@ def build_system(profile: dict[str, Any]) -> str:
         _field("recruiter_notes", profile.get("recruiter_notes")),
         _field("interview_type", INTERVIEW_TYPES.get(str(profile.get("interview_type") or ""), "")),
         _field("prepared_answers", prepared_answers_text(profile)),
+        ANSWER_BANK_RULES if bank else "",
+        _field("answer_bank", answer_bank_text(bank or [])),
         _field("candidate_guardrails", profile.get("additional_instructions")),
     ]
     return "\n\n".join(block for block in blocks if block)
@@ -288,6 +329,9 @@ def build_user(
     interview_type: str = "",
     protected_text: str = "",
     has_prepared_answers: bool = False,
+    bank_candidates: list[dict[str, Any]] | None = None,
+    bank_used: list[str] | None = None,
+    has_bank: bool = False,
 ) -> str:
     """Only what changes per click.
 
@@ -310,6 +354,10 @@ def build_user(
         overused = overused_words(interview_log, selected_text, protected_text)
         overused += overused_names(interview_log, selected_text, protected_text)
         parts.append(_field("said_too_often", ", ".join(f"{word} ({count} answers)" for word, count in overused)))
+    answering = action_type not in NO_PREPARED_NOTE_ACTIONS
+    if has_bank and answering:
+        parts.append(_field("bank_used", ", ".join(bank_used or [])))
+        parts.append(_field("bank_candidates", bank_candidates_text(bank_candidates or [])))
     parts.append(_field("selected_text", selected_text or "(none)"))
     parts.append(_field("task", TASKS.get(action_type, "Write a short, useful reply I can say.")))
     style = STYLES.get(response_style, STYLES["Natural"])
@@ -318,7 +366,9 @@ def build_user(
     if response_mode == "quick":
         style = f"{style} {QUICK_NOTE}"
     parts.append(_field("style", style))
-    if has_prepared_answers and action_type not in NO_PREPARED_NOTE_ACTIONS:
+    if has_prepared_answers and answering:
         # Last, so it is read after the style and length reminders that it overrides.
         parts.append(_field("prepared_check", PREPARED_NOTE))
+    if has_bank and answering:
+        parts.append(_field("bank_check", BANK_NOTE))
     return "\n\n".join(parts)

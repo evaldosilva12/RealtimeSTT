@@ -7,7 +7,14 @@ import {
     syncAnswerMark,
 } from "./answer.js";
 import { connectSocket, sendJson } from "./socket.js";
-import { buildMergeRequest, newestUtterances, releaseAnswerMark, state } from "./state.js";
+import {
+    buildMergeRequest,
+    markAnswered,
+    markAnsweredUpTo,
+    newestUtterances,
+    releaseAnswerMark,
+    state,
+} from "./state.js";
 
 const socketStatus = document.getElementById("socketStatus");
 const sttStatus = document.getElementById("sttStatus");
@@ -20,6 +27,7 @@ const responseStatus = document.getElementById("responseStatus");
 const responseBody = document.getElementById("responseBody");
 const responseQuestion = document.getElementById("responseQuestion");
 const autoToggle = document.getElementById("autoToggle");
+const bankOptions = document.getElementById("bankOptions");
 const mergeRecentButton = document.getElementById("mergeRecent");
 mergeRecentButton.disabled = true;
 
@@ -142,6 +150,9 @@ function pickQuestion(text) {
 }
 
 function questionLabel(event) {
+    if (event.action_type === "bank_answer") {
+        return `Prepared: ${event.bank_title || ""}`;
+    }
     const question = pickQuestion(event.source_text);
     return question ? `${ACTION_PREFIX[event.action_type] || "Q"}: ${question}` : "";
 }
@@ -305,6 +316,128 @@ function toggleAuto() {
     renderAutoToggle();
 }
 
+// ---- Answer bank: prepared answers that fit what the interviewer is saying.
+// They are offered as buttons and never replace the answer on screen by themselves.
+// A button keeps its place while the speech it belongs to is still the current one.
+const BANK_MAX_OPTIONS = 4;
+const bank = {
+    utterances: new Map(), // utterance id -> { created_at, options: Map(entry id -> option) }
+    staleIds: new Set(), // speech that already got an answer: dropped when newer speech brings options
+    openId: "",
+    shownWhileLive: new Map(), // utterance id -> action id, for an option opened before the speech was final
+};
+
+function handleBankSuggestions(event) {
+    const incoming = new Map((event.options || []).map((option) => [option.id, option]));
+    const known = bank.utterances.get(event.utterance_id);
+    if (incoming.size && !bank.staleIds.has(event.utterance_id) && bank.staleIds.size) {
+        for (const id of bank.staleIds) {
+            bank.utterances.delete(id);
+        }
+        bank.staleIds.clear();
+    }
+    const options = new Map();
+    if (!event.final) {
+        // While the speech is still being recognized, an option that was offered keeps its place.
+        // The final transcript then sets the order once: the best option of each part first.
+        for (const [id, option] of known?.options || []) {
+            options.set(id, incoming.get(id) || option);
+        }
+    }
+    for (const [id, option] of incoming) {
+        if (!options.has(id)) {
+            options.set(id, option);
+        }
+    }
+    if (options.size) {
+        bank.utterances.set(event.utterance_id, { created_at: event.created_at || known?.created_at || 0, options });
+    } else {
+        bank.utterances.delete(event.utterance_id);
+    }
+    while (bank.utterances.size > 6) {
+        bank.utterances.delete(bank.utterances.keys().next().value);
+    }
+    renderBankOptions();
+}
+
+// Oldest speech first, each entry once, at most BANK_MAX_OPTIONS (the newest ones).
+function visibleBankOptions() {
+    const seen = new Map();
+    const ordered = [...bank.utterances.entries()].sort((a, b) => a[1].created_at - b[1].created_at);
+    for (const [utteranceId, item] of ordered) {
+        for (const option of item.options.values()) {
+            if (!seen.has(option.id)) {
+                seen.set(option.id, { ...option, utteranceId });
+            }
+        }
+    }
+    return [...seen.values()].slice(-BANK_MAX_OPTIONS);
+}
+
+function renderBankOptions() {
+    const options = visibleBankOptions();
+    bankOptions.hidden = !options.length;
+    bankOptions.replaceChildren(...options.map((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "bank-option";
+        button.classList.toggle("is-used", Boolean(option.used));
+        button.classList.toggle("is-open", option.id === bank.openId);
+        button.title = `Alt+Shift+${index + 1} - heard: "${option.part}"`;
+        const key = document.createElement("kbd");
+        key.textContent = String(index + 1);
+        const title = document.createElement("span");
+        title.textContent = option.title;
+        button.append(key, title);
+        button.addEventListener("click", () => showBankOption(option));
+        return button;
+    }));
+    fitResponse();
+}
+
+function showBankOption(option) {
+    if (!option) {
+        return;
+    }
+    cancelAuto();
+    const actionId = crypto.randomUUID();
+    const latest = newestUtterances(1);
+    const message = { type: "bank.show", action_id: actionId, entry_id: option.id, text: option.part };
+    if (latest.length) {
+        message.answered_up_to = markAnswered(actionId, latest);
+    }
+    if (livePreview && option.utteranceId === livePreview.utterance_id.replace(/-live$/, "")) {
+        bank.shownWhileLive.set(option.utteranceId, actionId);
+    }
+    sendJson(message);
+}
+
+// Speech that got an answer keeps its options until newer speech brings its own.
+function markBankAnswered(event) {
+    for (const id of bank.utterances.keys()) {
+        bank.staleIds.add(id);
+    }
+    if (event.action_type !== "bank_answer") {
+        bank.openId = "";
+        renderBankOptions();
+    }
+}
+
+function markBankUsed(ids) {
+    if (!ids?.length) {
+        return;
+    }
+    bank.openId = ids[ids.length - 1];
+    for (const item of bank.utterances.values()) {
+        for (const option of item.options.values()) {
+            if (ids.includes(option.id)) {
+                option.used = true;
+            }
+        }
+    }
+    renderBankOptions();
+}
+
 function requestMergeLatestWithPrevious() {
     const [latest, previous] = sortedFinalUtterances();
     if (!latest || !previous) {
@@ -358,7 +491,18 @@ function handleEvent(event) {
 
     if (event.type === "transcript.final") {
         renderFinal(event);
+        const shownBy = bank.shownWhileLive.get(event.utterance_id);
+        if (shownBy) {
+            // A prepared answer was opened while this speech was still coming in: it is answered.
+            bank.shownWhileLive.delete(event.utterance_id);
+            markAnsweredUpTo(`${shownBy}-final`, event.created_at + 1);
+        }
         scheduleAuto();
+        return;
+    }
+
+    if (event.type === "bank.suggestions") {
+        handleBankSuggestions(event);
         return;
     }
 
@@ -374,6 +518,11 @@ function handleEvent(event) {
 
     if (event.type.startsWith("action.")) {
         syncAnswerMark(event);
+        if (event.type === "action.requested") {
+            markBankAnswered(event);
+        } else if (event.type === "action.completed") {
+            markBankUsed(event.bank_ids);
+        }
         handleActionEvent(event);
     }
 }
@@ -509,6 +658,11 @@ function handleActionEvent(event) {
             resumeAutoIfWaiting();
             return;
         }
+        if (event.bank_ids?.length && currentLabel && !currentLabel.startsWith("Prepared")) {
+            // The model pointed at the answer bank: this is my own text, not a new draft.
+            currentLabel = `Prepared text - ${currentLabel}`;
+            responseQuestion.textContent = currentLabel;
+        }
         setResponseText(activeResponseText || "Completed, but no answer text was returned.");
         fitResponse();
         if (activeResponseText) {
@@ -613,6 +767,8 @@ function handleOverlayCommand(command) {
         prefs.lines = !prefs.lines;
         savePrefs();
         refreshResponse();
+    } else if (command.startsWith("bank-")) {
+        showBankOption(visibleBankOptions()[Number(command.slice(5)) - 1]);
     } else if (command === "ask") {
         manual(requestLastN)(1, "ask_question");
     } else if (command === "clear") {

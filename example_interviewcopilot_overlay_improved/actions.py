@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+from answer_bank import AnswerIndex, MarkerStream, expand_markers, pick_options
 from config import settings
 from llm_service import LLMRequestError, LLMService
 from prompt_builder import build_system, build_user, prepared_answers_text
@@ -35,6 +36,7 @@ ACTION_LABELS = {
     "improve_answer": "Improve",
     "objection_response": "Concern response",
     "screenshot_code_help": "Screenshot code help",
+    "bank_answer": "Prepared answer",
 }
 
 # The whole interview is sent with every request. A one hour interview is about 50,000 characters
@@ -58,6 +60,9 @@ NOT_SPOKEN_ACTIONS = {"summarize_context", "screenshot_code_help"}
 QUICK_RESPONSE_MAX_TOKENS = 380
 DEFAULT_RESPONSE_MAX_TOKENS = 450
 NO_QUESTION_MARKER = "(No question yet."
+BANK_CANDIDATES = 5  # full texts of the nearest entries sent with each answer request
+BANK_VARIANTS_BATCH = 30
+BANK_VARIANTS_PER_ENTRY = 5
 WARM_INTERVAL_SECONDS = 240
 
 
@@ -79,6 +84,7 @@ class ActionService:
         self._stopped: set[str] = set()
         self._last_warm: dict[str, float] = {}
         self._background: set[asyncio.Task[Any]] = set()
+        self._bank_index: tuple[tuple[Any, ...], AnswerIndex] | None = None
 
     async def request(self, session_id: str, payload: dict[str, Any]) -> None:
         action_type = payload.get("action_type", "answer_as_me")
@@ -92,6 +98,134 @@ class ActionService:
             self._stopped.discard(action_id)
 
         task.add_done_callback(finished)
+
+    # ---- Answer bank
+
+    def bank_index(self) -> AnswerIndex:
+        """Search index over the answer bank of the active interview. Rebuilt when the bank changes.
+        The first call after a change embeds every question (well under a second for 150 entries)."""
+        profile = self.storage.get_active_interview_profile()
+        entries = self.storage.answer_bank(profile["id"]) if profile else []
+        key = tuple(
+            (entry["id"], entry["question"], tuple(entry["variants"]), tuple(entry["auto_variants"]), entry["answer"])
+            for entry in entries
+        )
+        if self._bank_index is None or self._bank_index[0] != key:
+            self._bank_index = (key, AnswerIndex(entries))
+        return self._bank_index[1]
+
+    def bank_options(self, session_id: str, text: str) -> list[dict[str, Any]]:
+        """Entries to offer for a stretch of interviewer speech. Local, no model call."""
+        index = self.bank_index()
+        if not len(index):
+            return []
+        used = set(self.storage.session_bank_ids(session_id))
+        options = []
+        for option in pick_options(index.search(text)):
+            entry = index.by_id[option["id"]]
+            options.append(
+                {
+                    "id": entry["id"],
+                    "title": entry["title"],
+                    "category": entry["category"],
+                    "part": option["part"],
+                    "score": option["score"],
+                    "via": option["via"],
+                    "used": entry["id"] in used,
+                }
+            )
+        return options
+
+    async def show_bank_answer(self, session_id: str, payload: dict[str, Any]) -> None:
+        """Show one entry as it was written. It is recorded like any other answer of the interview."""
+        index = self.bank_index()
+        entry = index.by_id.get(str(payload.get("entry_id") or ""))
+        action_id = payload.get("action_id") or str(uuid.uuid4())
+        if not entry:
+            await self.emit({"type": "action.error", "action_id": action_id, "message": "That prepared answer is no longer in the bank."})
+            return
+        source_text = str(payload.get("text") or "").strip() or entry["question"]
+        self.storage.create_action(action_id, session_id, "bank_answer", source_text)
+        await self.emit(
+            {
+                "type": "action.requested",
+                "action_id": action_id,
+                "action_type": "bank_answer",
+                "source_text": source_text,
+                "source_label": "answer bank",
+                "context_debug": {"system": "(answer bank: no model call)", "user": entry["question"]},
+                "context_inspector": {
+                    "source_label": "answer bank",
+                    "profile_name": "",
+                    "question_detection": {
+                        "target": entry["question"],
+                        "confidence": "manual",
+                        "method": "answer_bank",
+                        "reason": "Prepared answer opened from the answer bank.",
+                    },
+                    "blocks": {},
+                    "prompt_chars": {"system": 0, "user": 0, "total": 0},
+                    "context_priority": ["Stored answer, shown as written"],
+                },
+                "label": f"{ACTION_LABELS['bank_answer']}: {entry['title']}",
+                "response_mode": "normal",
+                "auto": False,
+                "answered_up_to": payload.get("answered_up_to"),
+                "bank_title": entry["title"],
+            }
+        )
+        self.storage.complete_action(action_id, entry["answer"], bank_ids=[entry["id"]])
+        await self.emit(
+            {"type": "action.completed", "action_id": action_id, "response": entry["answer"], "bank_ids": [entry["id"]]}
+        )
+
+    async def generate_bank_variants(self, entries: list[dict[str, Any]]) -> dict[str, list[str]]:
+        """Other ways an interviewer could ask each question, for the local search only.
+        One model call per batch of entries, all at once. Returns {entry id: [wordings]}."""
+        async def one_batch(batch: list[dict[str, Any]]) -> dict[str, list[str]]:
+            listing = "\n".join(f"{entry['id']}: {entry['question']}" for entry in batch)
+            messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You help prepare a search index of job interview questions. For each question, you write "
+                        "other ways a real interviewer could ask the same thing out loud."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"<questions>\n{listing}\n</questions>\n\n"
+                        f"For each line (an id, then a question), write {BANK_VARIANTS_PER_ENTRY} other wordings of the same "
+                        "question. They must ask for the same answer, not for a related topic. Make them different "
+                        "from each other and from the original: one short and casual, one indirect or as a scenario "
+                        "(\"Let's say...\", \"Tell me about a time...\"), one that uses other words for the key terms, "
+                        "and the rest as an interviewer would naturally say it. Spoken English, no lists, at most 22 "
+                        "words each. Keep names of companies and products as they are.\n"
+                        "Return ONLY a JSON object: each key is an id, each value is the array of wordings."
+                    ),
+                },
+            ]
+            raw = await self.llm.complete_chat(
+                messages, model=settings.openai_analysis_model, temperature=0.4, max_tokens=6000, prefer_openai=True
+            )
+            start_at, end_at = raw.find("{"), raw.rfind("}")
+            try:
+                data = json.loads(raw[start_at : end_at + 1]) if start_at >= 0 and end_at > start_at else {}
+            except json.JSONDecodeError:
+                data = {}
+            known = {entry["id"] for entry in batch}
+            return {
+                entry_id: [str(value).strip() for value in values if str(value).strip()][: BANK_VARIANTS_PER_ENTRY + 2]
+                for entry_id, values in (data.items() if isinstance(data, dict) else [])
+                if entry_id in known and isinstance(values, list)
+            }
+
+        batches = [entries[start : start + BANK_VARIANTS_BATCH] for start in range(0, len(entries), BANK_VARIANTS_BATCH)]
+        result: dict[str, list[str]] = {}
+        for part in await asyncio.gather(*(one_batch(batch) for batch in batches)):
+            result.update(part)
+        return result
 
     @staticmethod
     def _warm_key(model: str, system_text: str) -> str:
@@ -110,7 +244,7 @@ class ActionService:
         if not profile:
             return
         model = settings.openai_text_model
-        system_text = build_system(profile)
+        system_text = build_system(profile, self.storage.answer_bank(profile["id"]))
         key = self._warm_key(model, system_text)
         if time.time() - self._last_warm.get(key, 0) < WARM_INTERVAL_SECONDS:
             return
@@ -177,12 +311,21 @@ class ActionService:
             )
 
             first_delta_seen = False
+            # With an answer bank, the model may write [[entry-id]] in place of an answer:
+            # the marker is replaced by the stored text before anything reaches the screen.
+            bank = self.bank_index().by_id if context_inspector.get("answer_bank", {}).get("entries") else {}
+            markers = MarkerStream(bank)
 
             async def on_delta(delta: str) -> None:
                 nonlocal first_delta_seen
                 self._ensure_live(action_id)
                 first_delta_seen = True
-                await self.emit({"type": "action.delta", "action_id": action_id, "delta": delta})
+                shown = markers.feed(delta) if bank else delta
+                if shown:
+                    await self.emit({"type": "action.delta", "action_id": action_id, "delta": shown})
+
+            def on_retry() -> None:
+                markers.raw = markers.shown = ""
 
             model = settings.openai_improve_model if action_type == "improve_answer" else settings.openai_text_model
             notice_task = asyncio.create_task(
@@ -196,18 +339,21 @@ class ActionService:
                     action_type=action_type,
                     primary_model=model,
                     response_mode=response_mode,
+                    on_retry=on_retry,
+                    bank=bank,
                 )
             finally:
                 notice_task.cancel()
-            response = result["text"]
+            response, bank_ids = result["text"], result["bank_ids"]
             if result["provider"] == "openai":
                 self._last_warm[self._warm_key(result["model"], messages[0]["content"])] = time.time()
-            self.storage.complete_action(action_id, response)
+            self.storage.complete_action(action_id, response, bank_ids=bank_ids)
             await self.emit(
                 {
                     "type": "action.completed",
                     "action_id": action_id,
                     "response": response,
+                    "bank_ids": bank_ids,
                     "model_info": {
                         "provider": result["provider"],
                         "provider_label": result["provider_label"],
@@ -267,6 +413,8 @@ class ActionService:
         action_type: str,
         primary_model: str,
         response_mode: str,
+        on_retry: Callable[[], None] | None = None,
+        bank: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         max_tokens = QUICK_RESPONSE_MAX_TOKENS if response_mode == "quick" else DEFAULT_RESPONSE_MAX_TOKENS
         temperature = 0.45 if response_mode == "quick" else 0.6
@@ -290,8 +438,14 @@ class ActionService:
                     raise LLMRequestError(f"{attempt['label']} returned an empty response.")
                 if self._looks_truncated(text):
                     raise LLMRequestError(f"{attempt['label']} returned a likely truncated response.")
+                bank_ids: list[str] = []
+                if bank:
+                    text, bank_ids = expand_markers(text, bank)
+                    if not text:
+                        raise LLMRequestError(f"{attempt['label']} pointed at a prepared answer that does not exist.")
                 return {
                     "text": text,
+                    "bank_ids": bank_ids,
                     "provider": attempt["provider"],
                     "provider_label": attempt["provider_label"],
                     "model": attempt["model"],
@@ -307,6 +461,8 @@ class ActionService:
                     }
                 )
                 next_attempt = chain[index + 1] if index + 1 < len(chain) else None
+                if next_attempt and on_retry:
+                    on_retry()
                 if next_attempt:
                     if streamed_chars:
                         await self.emit({"type": "action.reset", "action_id": action_id})
@@ -480,7 +636,14 @@ class ActionService:
         my_notes = self.storage.interview_notes_text(profile["id"], limit=200) if profile.get("id") else ""
         style = profile.get("response_style") or "Natural"
 
-        system_text = build_system(profile)
+        bank_entries = self.storage.answer_bank(profile["id"]) if profile.get("id") else []
+        bank_candidates: list[dict[str, Any]] = []
+        if bank_entries and action_type != "improve_answer":
+            index = self.bank_index()
+            bank_candidates = [index.by_id[entry_id] for entry_id in index.nearest(source_text, BANK_CANDIDATES)]
+        bank_used = self.storage.session_bank_ids(session_id) if bank_entries else []
+
+        system_text = build_system(profile, bank_entries)
         user_text = build_user(
             action_type,
             source_text,
@@ -493,6 +656,9 @@ class ActionService:
             str(profile.get("interview_type") or ""),
             f"{profile.get('target_role') or ''} {profile.get('company_name') or ''} {profile.get('name') or ''}",
             bool(prepared_answers_text(profile)),
+            bank_candidates,
+            bank_used,
+            bool(bank_entries),
         )
         messages = [
             {"role": "system", "content": system_text},
@@ -533,6 +699,11 @@ class ActionService:
                 "assessment": self._assess_prompt_size(total_chars),
             },
             "response_mode": response_mode,
+            "answer_bank": {
+                "entries": len(bank_entries),
+                "candidates": [entry["id"] for entry in bank_candidates],
+                "used": bank_used,
+            },
             "models": {
                 "primary": primary_model,
                 "planned_chain": self._planned_model_chain(primary_model),
@@ -540,7 +711,7 @@ class ActionService:
                 "groq_secondary": settings.groq_text_model if self.llm.secondary_enabled else "",
             },
             "context_priority": [
-                "System: rules, resume, job description, prepared answers, guardrails (stable, cached)",
+                "System: rules, resume, job description, prepared answers, answer bank index, guardrails (stable, cached)",
                 "Interview so far: everything the interviewer said and every answer suggested, oldest first",
                 "Answers already suggested for this same selection (to avoid repetition)",
                 "Interview notes",

@@ -19,6 +19,7 @@ import { state } from "./state.js";
 import {
     initSettings,
     handleAnalysisEvent,
+    handleBankEvent,
     handleSummaryEvent,
     renderNotes,
     renderProfiles,
@@ -89,6 +90,11 @@ function handleEvent(event) {
 
     if (event.type === "session.export_history") {
         handleSessionExportEvent(event);
+        return;
+    }
+
+    if (event.type === "bank.current") {
+        handleBankEvent(event);
         return;
     }
 

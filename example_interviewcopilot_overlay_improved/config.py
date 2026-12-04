@@ -52,7 +52,8 @@ class Settings:
     openai_fallback_model = os.getenv("OPENAI_FALLBACK_MODEL", openai_text_model)
     llm_request_timeout_seconds = float(os.getenv("LLM_REQUEST_TIMEOUT_SECONDS", "30"))
     llm_first_wait_notice_seconds = float(os.getenv("LLM_FIRST_WAIT_NOTICE_SECONDS", "10"))
-    db_path = BASE_DIR / "interview_runtime.sqlite3"
+    # INTERVIEW_COPILOT_DB: another database file, for tests that must not touch the real sessions.
+    db_path = Path(os.getenv("INTERVIEW_COPILOT_DB") or BASE_DIR / "interview_runtime.sqlite3")
     screenshot_dir = BASE_DIR / "tmp"
 
 

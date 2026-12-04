@@ -230,6 +230,24 @@
                 <textarea id="generalPreparedAnswers" rows="6" placeholder="Tell me about yourself&#10;Sure! I help businesses ...&#10;&#10;How do you handle pressure?&#10;I try to stay organized ..."></textarea>
                 <small>Shared by all interviews: saving here changes it for every one of them. Put the answers about yourself that do not depend on the company.</small>
             </label>
+            <section class="analysis-box" id="bankBox" aria-label="Answer bank">
+                <div class="analysis-head">
+                    <div>
+                        <span>Answer bank (JSON file)</span>
+                        <small>A list of questions with your rehearsed answers: <code>[{"id", "title", "question", "variants", "answer"}]</code>. While the interviewer speaks, the overlay offers the answers that fit (Alt+Shift+1 to 4 opens one, as you wrote it). Answer and Quick also give your text back, word for word, when the question has one. The file replaces the bank of the place you choose, on the active interview.</small>
+                    </div>
+                </div>
+                <div class="bank-row">
+                    <select id="bankScope" aria-label="Where the answers apply">
+                        <option value="profile">This interview only</option>
+                        <option value="general">Every interview</option>
+                    </select>
+                    <input id="bankFile" type="file" accept=".json,application/json">
+                    <button id="bankVariants" type="button" title="Asks the model for other ways each question could be asked, so the overlay finds more of them. About a minute; one request per 30 questions.">Write other wordings</button>
+                    <button id="bankClear" type="button">Clear</button>
+                </div>
+                <div id="bankStatus" class="analysis-status">No answer bank yet.</div>
+            </section>
             <section class="guardrails-box" id="guardrailsBox">
                 <label>
                     Guardrails: what I must NOT claim

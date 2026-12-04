@@ -952,6 +952,18 @@ h2 {
     font-size: 12px;
 }
 
+.bank-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.bank-row select, .bank-row input[type="file"] {
+    width: auto;
+    max-width: 100%;
+}
+
 .analysis-status {
     color: var(--muted);
     font-size: 13px;

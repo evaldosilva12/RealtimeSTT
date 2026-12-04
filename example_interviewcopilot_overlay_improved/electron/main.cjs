@@ -29,6 +29,11 @@ const OVERLAY_COMMAND_SHORTCUTS = [
   ["CommandOrControl+Shift+9", "history"],
   ["CommandOrControl+Shift+Up", "scroll-up"],
   ["CommandOrControl+Shift+Down", "scroll-down"],
+  // Prepared answers offered in the overlay, left to right.
+  ["Alt+Shift+1", "bank-1"],
+  ["Alt+Shift+2", "bank-2"],
+  ["Alt+Shift+3", "bank-3"],
+  ["Alt+Shift+4", "bank-4"],
 ];
 
 function resolvePython() {

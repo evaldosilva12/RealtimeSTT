@@ -45,6 +45,7 @@ Backend setup: see `requirements.txt` (torch must be the `cu121` build).
 - `Ctrl+Shift+6` / `Ctrl+Shift+7`: smaller / larger answer text (14-24 px, remembered).
 - `Ctrl+Shift+8`: auto draft on/off (also the "Auto" button in the overlay).
 - `Ctrl+Shift+9`: show the previous answer (the last 5 are kept; press again to go further back).
+- `Alt+Shift+1` to `Alt+Shift+4`: open the prepared answer offered in that position (see Answer bank).
 
 Auto draft (off by default, remembered): when the interviewer has been quiet for
 about 1.4 s, the overlay asks for an answer by itself. The model decides if a
@@ -130,6 +131,48 @@ interview (answers about yourself). The shared one is stored once, in
 `app_state`, and saving it in any profile changes it for all of them.
 `replay_session.py --prepared file.txt` tries a list of answers on a recorded
 session without saving it to any profile.
+
+## Answer bank
+
+"Answer bank" (interview setup) imports a JSON list of questions with your
+rehearsed answers: `[{"id", "title", "category", "question", "variants",
+"answer"}]`; only `question` and `answer` are required. Choose "This interview
+only" or "Every interview"; the file replaces the bank of that place, and on
+the same id the interview wins. Duplicate copies the bank with the interview.
+It works next to the two "Prepared answers" boxes, which stay as they were.
+
+The bank is used in two ways:
+
+- While the interviewer speaks, `answer_bank.py` searches the bank locally on
+  every transcript update (a small embedding model in `models/` plus shared
+  words; a few milliseconds, no request). The overlay offers up to four
+  entries above the answer. `Alt+Shift+1` to `Alt+Shift+4`, or a click, shows
+  that entry exactly as you wrote it. Nothing is opened by itself, and the
+  answer on screen never changes until you ask. For a question with several
+  parts, the best entry of each part comes first, in spoken order. Entries you
+  already gave in this session are marked "(said)". The options stay until
+  newer speech brings its own.
+- Answer, Quick and Auto send only the ids and questions of the bank in
+  `system` (`<answer_bank>`), plus the full text of the five nearest entries
+  in `user`. When the question has an entry, the model replies with a marker
+  such as `[[leaving-908]]` and the app shows the stored text in its place,
+  word for word; two or three markers for a question with several parts. When
+  no entry fits, it writes the answer as before.
+
+The local search is a first guess: it misses questions that are worded very
+differently and can offer a wrong entry. Answer is the safe path. "Write other
+wordings" asks the model once for five other ways to ask each question (one
+request per 30 questions, about a minute) and adds them to the search only.
+
+`evaluate_bank.py bank.json cases.json [--variants file] [--llm]` measures
+both paths on a list of test questions. `tests/test_answer_bank.py` checks the
+bank without speech recognition or model calls. `tests/simulate_interview.py`
+runs the server without speech recognition on a temporary database, so the
+overlay can be tried by typing what the interviewer says.
+
+Without the files in `models/all-MiniLM-L6-v2` (`tokenizer.json`,
+`model_quantized.onnx`; Apache-2.0, from Xenova/all-MiniLM-L6-v2) the search
+uses shared words only and the setup dialog says so.
 
 To keep answers from repeating, `user` also carries a short list of the words
 and names (tools, systems, clients) that already appear in three or more

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 import time
 from pathlib import Path
@@ -83,6 +84,20 @@ class Storage:
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
+
+            -- Prepared answers as separate entries. profile_id '' = shared by every interview.
+            CREATE TABLE IF NOT EXISTS answer_bank (
+                profile_id TEXT NOT NULL,
+                entry_id TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT '',
+                question TEXT NOT NULL,
+                variants TEXT NOT NULL DEFAULT '[]',
+                auto_variants TEXT NOT NULL DEFAULT '[]',
+                answer TEXT NOT NULL,
+                PRIMARY KEY (profile_id, entry_id)
+            );
             """
         )
         # Columns added after the first release: databases created before them get the column here.
@@ -92,6 +107,9 @@ class Storage:
                 self.connection.execute(
                     f"ALTER TABLE interview_profiles ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
                 )
+        if "bank_ids" not in {row["name"] for row in self.connection.execute("PRAGMA table_info(actions)")}:
+            # Ids of the answer bank entries an answer was built from, separated by spaces.
+            self.connection.execute("ALTER TABLE actions ADD COLUMN bank_ids TEXT NOT NULL DEFAULT ''")
         self.connection.commit()
 
     def create_session(self, session_id: str) -> None:
@@ -238,16 +256,30 @@ class Storage:
         )
         self.connection.commit()
 
-    def complete_action(self, action_id: str, response: str, status: str = "completed") -> None:
+    def complete_action(
+        self, action_id: str, response: str, status: str = "completed", bank_ids: list[str] | None = None
+    ) -> None:
         self.connection.execute(
             """
             UPDATE actions
-            SET response = ?, status = ?, completed_at = ?
+            SET response = ?, status = ?, completed_at = ?, bank_ids = ?
             WHERE id = ?
             """,
-            (response, status, time.time(), action_id),
+            (response, status, time.time(), " ".join(bank_ids or []), action_id),
         )
         self.connection.commit()
+
+    def session_bank_ids(self, session_id: str) -> list[str]:
+        """Answer bank entries already given in the session, in the order they were first given."""
+        rows = self.connection.execute(
+            """
+            SELECT bank_ids FROM actions
+            WHERE session_id = ? AND status = 'completed' AND bank_ids != ''
+            ORDER BY created_at ASC
+            """,
+            (session_id,),
+        ).fetchall()
+        return list(dict.fromkeys(entry_id for row in rows for entry_id in row["bank_ids"].split()))
 
     def delete_action(self, action_id: str, session_id: str) -> bool:
         cursor = self.connection.execute(
@@ -503,7 +535,9 @@ class Storage:
         copy.pop("id", None)
         copy["name"] = f"{profile['name']} copy"
         copy["archived"] = 0
-        return self.save_interview_profile(copy)
+        saved = self.save_interview_profile(copy)
+        self.replace_answer_bank(saved["id"], self.answer_bank_entries(profile_id))
+        return saved
 
     def archive_interview_profile(self, profile_id: str) -> dict[str, Any] | None:
         profile = self.get_interview_profile(profile_id)
@@ -564,3 +598,68 @@ class Storage:
             "SELECT value FROM app_state WHERE key = ?", (GENERAL_PREPARED_ANSWERS_KEY,)
         ).fetchone()
         return row["value"] if row else ""
+
+    # ---- Answer bank: prepared answers as separate entries, shown as they were written.
+
+    def replace_answer_bank(self, profile_id: str, entries: list[dict[str, Any]]) -> None:
+        """Replace every entry of one interview (profile_id) or of the shared bank (profile_id '')."""
+        self.connection.execute("DELETE FROM answer_bank WHERE profile_id = ?", (profile_id,))
+        self.connection.executemany(
+            """
+            INSERT INTO answer_bank
+            (profile_id, entry_id, position, title, category, question, variants, auto_variants, answer)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    profile_id,
+                    entry["id"],
+                    position,
+                    entry["title"],
+                    entry.get("category") or "",
+                    entry["question"],
+                    json.dumps(entry.get("variants") or []),
+                    json.dumps(entry.get("auto_variants") or []),
+                    entry["answer"],
+                )
+                for position, entry in enumerate(entries)
+            ],
+        )
+        self.connection.commit()
+
+    def answer_bank_entries(self, profile_id: str) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT * FROM answer_bank WHERE profile_id = ? ORDER BY position ASC", (profile_id,)
+        ).fetchall()
+        return [
+            {
+                "id": row["entry_id"],
+                "title": row["title"],
+                "category": row["category"],
+                "question": row["question"],
+                "variants": json.loads(row["variants"] or "[]"),
+                # Other wordings of the question, written by the model after the import. Search only.
+                "auto_variants": json.loads(row["auto_variants"] or "[]"),
+                "answer": row["answer"],
+            }
+            for row in rows
+        ]
+
+    def set_answer_bank_auto_variants(self, profile_id: str, variants: dict[str, list[str]]) -> None:
+        self.connection.executemany(
+            "UPDATE answer_bank SET auto_variants = ? WHERE profile_id = ? AND entry_id = ?",
+            [(json.dumps(values), profile_id, entry_id) for entry_id, values in variants.items()],
+        )
+        self.connection.commit()
+
+    def answer_bank(self, profile_id: str) -> list[dict[str, Any]]:
+        """The entries of this interview, then the shared ones. On the same id, the interview wins."""
+        own = self.answer_bank_entries(profile_id) if profile_id else []
+        own_ids = {entry["id"] for entry in own}
+        return own + [entry for entry in self.answer_bank_entries("") if entry["id"] not in own_ids]
+
+    def answer_bank_counts(self, profile_id: str) -> dict[str, int]:
+        count = lambda key: self.connection.execute(  # noqa: E731
+            "SELECT COUNT(*) FROM answer_bank WHERE profile_id = ?", (key,)
+        ).fetchone()[0]
+        return {"profile": count(profile_id) if profile_id else 0, "general": count("")}

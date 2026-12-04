@@ -242,8 +242,70 @@ button:hover {
 }
 
 .answer-section {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     min-height: 0;
+}
+
+.answer-section .active-response {
+    flex: 1;
+}
+
+/* Prepared answers that fit what the interviewer is saying. Alt+Shift+1..4 opens one. */
+.bank-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    -webkit-app-region: no-drag;
+}
+
+.bank-options[hidden] {
+    display: none;
+}
+
+.bank-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    border-color: rgba(93, 200, 255, 0.5);
+    border-radius: 6px;
+    padding: 4px 9px 4px 5px;
+    font-size: 13px;
+    text-align: left;
+}
+
+.bank-option kbd {
+    min-width: 18px;
+    border-radius: 4px;
+    background: var(--accent-strong);
+    color: #06121a;
+    padding: 1px 4px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.bank-option span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bank-option.is-open {
+    border-color: var(--accent);
+    background: rgba(48, 217, 152, 0.16);
+}
+
+.bank-option.is-used {
+    opacity: 0.55;
+}
+
+.bank-option.is-used span::after {
+    content: " (said)";
+    color: var(--muted);
 }
 
 .active-response {

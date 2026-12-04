@@ -47,6 +47,11 @@ const saveManualContext = document.getElementById("saveManualContext");
 const hiddenContextLog = document.getElementById("hiddenContextLog");
 const overlayOpacity = document.getElementById("overlayOpacity");
 const overlayOpacityValue = document.getElementById("overlayOpacityValue");
+const bankScope = document.getElementById("bankScope");
+const bankFile = document.getElementById("bankFile");
+const bankVariants = document.getElementById("bankVariants");
+const bankClear = document.getElementById("bankClear");
+const bankStatus = document.getElementById("bankStatus");
 
 const profileFields = {
     name: profileName,
@@ -155,6 +160,7 @@ export function initSettings() {
         }
         sendJson({ type: "profile.select", profile_id: target });
     });
+    initAnswerBank();
     saveManualContext.addEventListener("click", () => {
         const text = manualHiddenContext.value.trim();
         if (!text) {
@@ -163,6 +169,58 @@ export function initSettings() {
         sendJson({ type: "context.my_note", text });
         manualHiddenContext.value = "";
     });
+}
+
+// The answer bank belongs to the active (saved) interview, or to all of them.
+function initAnswerBank() {
+    const scopeName = () => (bankScope.value === "general" ? "every interview" : "this interview");
+    bankFile.addEventListener("change", async () => {
+        const file = bankFile.files[0];
+        bankFile.value = "";
+        if (!file) {
+            return;
+        }
+        let entries;
+        try {
+            entries = JSON.parse(await file.text());
+        } catch {
+            setBankStatus(`${file.name} is not valid JSON. The bank was not changed.`, true);
+            return;
+        }
+        if (!sendJson({ type: "bank.import", scope: bankScope.value, entries })) {
+            setBankStatus("Not connected to the server.", true);
+        }
+    });
+    bankVariants.addEventListener("click", () => {
+        sendJson({ type: "bank.variants", scope: bankScope.value });
+    });
+    bankClear.addEventListener("click", () => {
+        if (window.confirm(`Remove every answer of the bank of ${scopeName()}?`)) {
+            sendJson({ type: "bank.clear", scope: bankScope.value });
+        }
+    });
+}
+
+function setBankStatus(message, isError = false) {
+    bankStatus.textContent = message;
+    bankStatus.classList.toggle("is-error", isError);
+}
+
+export function handleBankEvent(event) {
+    const { profile = 0, general = 0 } = event.counts || {};
+    const total = profile + general;
+    const parts = [
+        total ? `${profile} for this interview, ${general} for every interview` : "No answer bank yet",
+    ];
+    if (total) {
+        parts.push(`${event.with_variants || 0} with other wordings`);
+        if (!event.semantic) {
+            parts.push("search by shared words only (the local model did not load)");
+        }
+    }
+    setBankStatus(`${event.message ? `${event.message} ` : ""}${parts.join(" - ")}.`, Boolean(event.error));
+    bankVariants.disabled = Boolean(event.busy) || !total;
+    bankClear.disabled = Boolean(event.busy);
 }
 
 function initOverlayControls() {
