@@ -20,6 +20,8 @@ export function handleActionEvent(event) {
         card.className = "response-card running";
         card.id = `action-${event.action_id}`;
         card.dataset.auto = event.auto ? "1" : "";
+        // A draft waits as a button in the overlay. It is listed here only once it is opened there.
+        card.hidden = Boolean(event.draft);
         card.innerHTML = `
             <div class="response-meta">
                 <span>${event.label || event.action_type || "Action"}</span>
@@ -94,7 +96,20 @@ export function handleActionEvent(event) {
             responseMode: event.response_mode || "normal",
             createdAt: Date.now(),
             cancelled: false,
+            draft: Boolean(event.draft),
         });
+        return;
+    }
+
+    if (event.type === "action.accepted") {
+        const card = document.getElementById(`action-${event.action_id}`);
+        const current = state.responses.get(event.action_id);
+        if (card && current) {
+            current.draft = false;
+            current.createdAt = Date.now();
+            card.hidden = false;
+            responses.prepend(card); // newest first: it was given now, not when it was written
+        }
         return;
     }
 
@@ -275,7 +290,7 @@ function formatInterviewHistory() {
         .filter((line) => line !== "Q: ");
 
     const answerLines = [...state.responses.values()]
-        .filter((item) => item.text && item.text.trim() && !item.cancelled && !isNoQuestion(item.text))
+        .filter((item) => item.text && item.text.trim() && !item.cancelled && !item.draft && !isNoQuestion(item.text))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
         .flatMap((item) => [
             `Q: ${normalizeForExport(item.sourceText || "(no source captured)")}`,

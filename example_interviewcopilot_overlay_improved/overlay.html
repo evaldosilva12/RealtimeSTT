@@ -26,14 +26,17 @@
                 <button id="mergeRecent" type="button" title="Merge the latest transcript with the previous one">Merge</button>
             </div>
             <nav class="window-tools" aria-label="Overlay controls">
-                <button id="autoToggle" type="button" title="Draft answers automatically when the interviewer stops talking. Ctrl+Shift+8">Auto: off</button>
+                <button id="autoToggle" type="button" title="When the interviewer stops talking, the answer is written ahead. button: offered as a button (Answer shows it). show: put on screen. Ctrl+Shift+8">Auto: button</button>
                 <button id="togglePassThrough" type="button" title="Let clicks pass through overlay">Pass</button>
                 <button id="hideOverlay" type="button" class="close-button" aria-label="Hide overlay" title="Hide overlay">X</button>
             </nav>
         </header>
 
         <section class="answer-section" aria-label="AI response">
-            <div id="bankOptions" class="bank-options" aria-label="Prepared answers that fit what was asked"></div>
+            <div class="suggest-row">
+                <div id="bankOptions" class="bank-options" aria-label="Prepared answers that fit what was asked"></div>
+                <button id="readyAnswer" type="button" class="ready-answer" hidden><kbd>Answer</kbd><span></span></button>
+            </div>
             <article id="activeResponse" class="active-response">
                 <div id="responseQuestion" class="response-question" hidden></div>
                 <div id="responseStatus" class="response-status" hidden></div>

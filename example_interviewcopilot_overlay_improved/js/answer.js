@@ -23,7 +23,9 @@ export function sendAction(actionType, options = {}) {
 // "Answer" covers everything the interviewer said since the last answer was requested,
 // so older, already answered speech does not leak into the new request.
 // If nothing new arrived, the latest speech is answered again.
-export function requestAnswer({ quick = false, onlyNew = false, auto = false } = {}) {
+// With `draft`, the answer is written ahead and offered as a button: the speech does not count as
+// answered until the draft is opened.
+export function requestAnswer({ quick = false, onlyNew = false, auto = false, draft = false } = {}) {
     let items = utterancesSinceLastAnswer(quick ? 3 : 6);
     if (!items.length && onlyNew) {
         return null;
@@ -40,6 +42,9 @@ export function requestAnswer({ quick = false, onlyNew = false, auto = false } =
     }
     if (auto) {
         options.auto = true;
+    }
+    if (draft) {
+        return sendAction("answer_last_n", { ...options, draft: true });
     }
     return sendAnswer("answer_last_n", options, items);
 }
@@ -66,7 +71,7 @@ function sendAnswer(actionType, options, items) {
 
 // Call for every action event: picks up answers that were requested in the other window.
 export function syncAnswerMark(event) {
-    if (event.type === "action.requested" && event.answered_up_to) {
+    if ((event.type === "action.requested" || event.type === "action.accepted") && event.answered_up_to) {
         markAnsweredUpTo(event.action_id, event.answered_up_to);
     }
 }

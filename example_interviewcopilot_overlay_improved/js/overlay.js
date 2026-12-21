@@ -16,6 +16,7 @@ import {
     newestUtterances,
     releaseAnswerMark,
     state,
+    utterancesSinceLastAnswer,
 } from "./state.js";
 
 const socketStatus = document.getElementById("socketStatus");
@@ -75,11 +76,16 @@ function renderHealth() {
 // Reading preferences, kept between runs. The font shrinks (down to FONT_MIN) until the answer fits.
 const FONT_MIN = 14;
 const FONT_LIMIT = 24;
-const prefs = { font: 18, lines: false, auto: false };
+const prefs = { font: 18, lines: false, auto: false, autoMode: "" };
 try {
     Object.assign(prefs, JSON.parse(localStorage.getItem("overlayReadingPrefs") || "{}"));
 } catch {
     // keep defaults
+}
+// Auto: "button" offers the answer the model wrote as a button, "show" puts it on screen, "off".
+const AUTO_MODES = ["button", "show", "off"];
+if (!AUTO_MODES.includes(prefs.autoMode)) {
+    prefs.autoMode = prefs.auto ? "show" : "button"; // `auto` is the on/off setting of earlier versions
 }
 prefs.font = Math.min(FONT_LIMIT, Math.max(FONT_MIN, Number(prefs.font) || 18));
 let currentFont = prefs.font;
@@ -247,20 +253,25 @@ function requestLastN(count, actionType = "answer_last_n", options = {}) {
     return requestAction(actionType, { count, text, ...options });
 }
 
-// ---- Auto draft: answer by itself once the interviewer has stopped talking.
-// Partial and final transcript events keep pushing the timer back, so it only fires after a quiet moment.
-// A draft is shown only when it is ready, and a "no question yet" reply changes nothing on screen.
+// ---- Auto draft: once the interviewer has stopped talking, the model is asked whether a question
+// is waiting and writes the answer. Partial and final transcript events keep pushing the timer back,
+// so it only fires after a quiet moment. A "no question yet" reply changes nothing on screen.
+// The answer is offered as a button (Auto: button) or put on screen when it is ready (Auto: show).
 const AUTO_SETTLE_MS = 1400;
-const auto = { timer: null, actionId: null, buffer: "", label: "", again: false };
+const auto = { timer: null, actionId: null, buffer: "", label: "", question: "", again: false, upTo: 0, draftedUpTo: 0 };
+
+function autoOn() {
+    return prefs.autoMode !== "off";
+}
 
 function renderAutoToggle() {
-    autoToggle.textContent = prefs.auto ? "Auto: on" : "Auto: off";
-    autoToggle.classList.toggle("is-on", prefs.auto);
+    autoToggle.textContent = `Auto: ${prefs.autoMode}`;
+    autoToggle.classList.toggle("is-on", autoOn());
     autoToggle.classList.toggle("is-busy", Boolean(auto.actionId));
 }
 
 function scheduleAuto() {
-    if (!prefs.auto) {
+    if (!autoOn()) {
         return;
     }
     clearTimeout(auto.timer);
@@ -269,20 +280,28 @@ function scheduleAuto() {
 
 function runAuto() {
     auto.timer = null;
-    if (!prefs.auto) {
+    if (!autoOn()) {
         return;
     }
     if (auto.actionId || activeResponse.classList.contains("running")) {
         auto.again = true;
         return;
     }
-    const actionId = requestAnswer({ onlyNew: true, auto: true });
+    // A short "yep" or "okay" after the speech the model already looked at is nothing new to ask about.
+    const pending = utterancesSinceLastAnswer(6).filter((item) => !isFiller(item.text));
+    const upTo = pending.length ? pending[pending.length - 1].created_at : 0;
+    if (upTo <= auto.draftedUpTo) {
+        return; // nothing new since the model last looked
+    }
+    const actionId = requestAnswer({ onlyNew: true, auto: true, draft: prefs.autoMode === "button" });
     if (!actionId) {
         return;
     }
     auto.actionId = actionId;
+    auto.upTo = upTo;
     auto.buffer = "";
     auto.label = "";
+    auto.question = "";
     renderAutoToggle();
 }
 
@@ -308,9 +327,108 @@ function cancelAuto() {
     }
 }
 
+// ---- Ready answer (Auto: button). The model decided that a question was asked and wrote the
+// answer ahead. It waits as a button at the right of the prepared answers and never replaces what
+// is on screen by itself. Answer (the button or Ctrl+Shift+1) or a click on it shows it at once.
+const readyButton = document.getElementById("readyAnswer");
+const givenBank = new Set(); // prepared answers already put on screen
+let ready = null; // { actionId, label, title, text, upTo, bankIds }
+
+function renderReady() {
+    readyButton.hidden = !ready;
+    if (!ready) {
+        return;
+    }
+    readyButton.lastChild.textContent = ready.title;
+    readyButton.title = `Answer ready - ${ready.label}. Click, Answer or Ctrl+Shift+1 shows it.`;
+    readyButton.style.animation = "none";
+    void readyButton.offsetWidth; // restarts the highlight
+    readyButton.style.animation = "";
+}
+
+function clearReady() {
+    if (ready) {
+        ready = null;
+        renderReady();
+    }
+}
+
+// False when the interviewer said more after the draft was written: Answer then asks again.
+function saidAfterReady() {
+    return utterancesSinceLastAnswer(12).filter((item) => item.created_at > ready.upTo);
+}
+
+function readyIsCurrent() {
+    return Boolean(ready) && !ready.away && !readyIsStale();
+}
+
+function readyIsStale() {
+    return saidAfterReady().some((item) => !isFiller(item.text));
+}
+
+// The interviewer went on: the answer that was waiting is for something already left behind.
+// While more speech is coming in (`live`) the button is put away; a "yep" or "okay" does not count.
+// At the end of that speech it is dropped, or comes back if the speech was only noise that the
+// server threw away.
+function dropStaleReady(live = "") {
+    if (!ready) {
+        return;
+    }
+    if (live.trim()) {
+        if (!isFiller(live.trim()) && !ready.away) {
+            ready.away = true;
+            readyButton.hidden = true;
+        }
+    } else if (readyIsStale()) {
+        clearReady();
+    } else if (ready.away) {
+        ready.away = false;
+        renderReady();
+    }
+}
+
+function openReady() {
+    const draft = ready;
+    if (!draft) {
+        return;
+    }
+    // A "yep" that came after the draft is answered with it.
+    const later = saidAfterReady();
+    if (later.length && later.every((item) => isFiller(item.text))) {
+        draft.upTo = later[later.length - 1].created_at;
+    }
+    cancelAuto();
+    dropMore();
+    ready = null;
+    renderReady();
+    // From now on it is an answer of the interview, here and in the other window.
+    markAnsweredUpTo(draft.actionId, draft.upTo);
+    sendJson({ type: "action.accept", action_id: draft.actionId, answered_up_to: draft.upTo });
+    activeActionId = draft.actionId;
+    activeResponseText = draft.text;
+    responseStatus.hidden = true;
+    remember(draft.label, draft.text);
+    showHistoryEntry(0);
+    bank.slots.markAnswered();
+    bank.openId = "";
+    draft.bankIds.forEach((id) => givenBank.add(id));
+    markBankUsed(draft.bankIds);
+    renderBankOptions();
+    renderTimeline();
+    scheduleAuto();
+}
+
+function answerNow(options = {}) {
+    if (readyIsCurrent()) {
+        return openReady();
+    }
+    return manual(requestAnswer)(options);
+}
+
 function handleAutoEvent(event) {
     if (event.type === "action.requested") {
         auto.label = questionLabel(event);
+        auto.question = pickQuestion(event.source_text);
     } else if (event.type === "action.reset") {
         auto.buffer = "";
     } else if (event.type === "action.delta") {
@@ -318,11 +436,29 @@ function handleAutoEvent(event) {
     } else if (event.type === "action.completed") {
         const text = (event.response || auto.buffer || "").trim();
         answerFinished(event.action_id, text);
+        auto.draftedUpTo = Math.max(auto.draftedUpTo, auto.upTo);
         if (text && !isNoQuestion(text) && event.kind !== "comment") {
             // As for a manual answer: say when the text is my own, from the answer bank.
-            const label = event.bank_ids?.length && auto.label ? `Prepared text - ${auto.label}` : auto.label;
-            remember(label ? `Auto - ${label}` : "Auto", text);
-            showHistoryEntry(0);
+            const title = event.bank_titles?.[0];
+            const label = title ? `Prepared: ${title}` : auto.label;
+            // The model may point again at a prepared answer I have just given: nothing new to offer.
+            const repeated = event.bank_ids?.length && event.bank_ids.every((id) => givenBank.has(id));
+            if (repeated) {
+                // keep what is on screen
+            } else if (event.draft) {
+                ready = {
+                    actionId: event.action_id,
+                    label: label || "Auto",
+                    title: event.bank_titles?.[0] || auto.question || "Answer ready",
+                    text,
+                    upTo: auto.upTo,
+                    bankIds: event.bank_ids || [],
+                };
+                renderReady();
+            } else {
+                remember(label ? `Auto - ${label}` : "Auto", text);
+                showHistoryEntry(0);
+            }
         }
         finishAuto();
     } else if (event.type === "action.cancelled" || event.type === "action.error") {
@@ -334,6 +470,7 @@ function handleAutoEvent(event) {
 function manual(callback) {
     return (...args) => {
         cancelAuto();
+        clearReady();
         dropMore();
         return callback(...args);
     };
@@ -437,13 +574,12 @@ function handleMoreEvent(event) {
 }
 
 function toggleAuto() {
-    prefs.auto = !prefs.auto;
+    prefs.autoMode = AUTO_MODES[(AUTO_MODES.indexOf(prefs.autoMode) + 1) % AUTO_MODES.length];
     savePrefs();
-    if (!prefs.auto) {
-        cancelAuto();
-    } else {
-        scheduleAuto();
-    }
+    cancelAuto();
+    clearReady();
+    auto.draftedUpTo = 0;
+    scheduleAuto();
     renderAutoToggle();
 }
 
@@ -452,7 +588,11 @@ function toggleAuto() {
 // A button keeps its place and its number while the same stretch of speech goes on (bank_slots.js).
 const bank = { slots: createBankSlots(4), openId: "", buttons: [], retryTimer: null };
 
-function handleBankSuggestions(event) {
+function handleBankSuggestions(received) {
+    // While the model picks the answers (Auto), the quick local search offers only what it is sure of.
+    const event = autoOn()
+        ? { ...received, options: (received.options || []).filter((option) => option.strong) }
+        : received;
     if (bank.slots.update(event, bank.openId)) {
         renderBankOptions();
     }
@@ -515,6 +655,7 @@ function showBankOption(option) {
         return;
     }
     cancelAuto();
+    clearReady();
     dropMore();
     const actionId = crypto.randomUUID();
     const latest = newestUtterances(1);
@@ -595,6 +736,7 @@ function handleEvent(event) {
 
     if (event.type === "transcript.partial") {
         renderPartial(event);
+        dropStaleReady(event.text);
         scheduleAuto();
         return;
     }
@@ -602,6 +744,7 @@ function handleEvent(event) {
     if (event.type === "transcript.final") {
         renderFinal(event);
         checkLiveAnswer(event);
+        dropStaleReady();
         scheduleAuto();
         return;
     }
@@ -623,9 +766,13 @@ function handleEvent(event) {
 
     if (event.type.startsWith("action.")) {
         syncAnswerMark(event);
-        if (event.type === "action.requested" && event.action_id !== more.actionId) {
+        if (event.type === "action.requested" && event.action_id !== more.actionId && !event.draft) {
             markBankAnswered(event);
-        } else if (event.type === "action.completed") {
+            if (!event.auto) {
+                clearReady(); // an answer asked for by hand, here or in the other window
+            }
+        } else if ((event.type === "action.completed" && !event.draft) || event.type === "action.accepted") {
+            (event.bank_ids || []).forEach((id) => givenBank.add(id));
             markBankUsed(event.bank_ids);
         }
         handleActionEvent(event);
@@ -654,6 +801,7 @@ function renderFinal(event) {
     livePreview = null;
     partial.hidden = true;
     if (!event.text || !event.text.trim()) {
+        renderTimeline(); // an empty final (noise that was dropped) only clears the live text
         return;
     }
 
@@ -1020,9 +1168,9 @@ function clearResponse() {
 
 function handleOverlayCommand(command) {
     if (command === "answer") {
-        manual(requestAnswer)();
+        answerNow();
     } else if (command === "quick") {
-        manual(requestAnswer)({ quick: true });
+        answerNow({ quick: true });
     } else if (command === "toggle-auto") {
         toggleAuto();
     } else if (command === "history") {
@@ -1066,8 +1214,9 @@ function renderOverlayState(stateUpdate) {
     setPill(modeStatus, `${mode}${locked}`, stateUpdate.passThrough ? "status-warn" : "status-ok");
 }
 
-document.getElementById("answerRecent").addEventListener("click", () => manual(requestAnswer)());
-document.getElementById("quickAnswerRecent").addEventListener("click", () => manual(requestAnswer)({ quick: true }));
+document.getElementById("answerRecent").addEventListener("click", () => answerNow());
+document.getElementById("quickAnswerRecent").addEventListener("click", () => answerNow({ quick: true }));
+readyButton.addEventListener("click", openReady);
 autoToggle.addEventListener("click", toggleAuto);
 document.getElementById("clarifyRecent").addEventListener("click", () => (
     manual(requestLastN)(1, "clarify", { response_mode: "quick" })
@@ -1103,4 +1252,5 @@ window.interviewCopilot?.onBackendStatus((backend) => {
 });
 window.interviewCopilot?.getOverlayState().then(renderOverlayState).catch(() => {});
 
+renderAutoToggle();
 connectSocket(handleEvent);

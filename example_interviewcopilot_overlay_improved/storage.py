@@ -269,6 +269,18 @@ class Storage:
         )
         self.connection.commit()
 
+    def accept_action(self, action_id: str, session_id: str) -> dict[str, Any] | None:
+        """A draft that I opened: from now on it counts as an answer of the interview."""
+        cursor = self.connection.execute(
+            "UPDATE actions SET status = 'completed' WHERE id = ? AND session_id = ? AND status = 'draft'",
+            (action_id, session_id),
+        )
+        self.connection.commit()
+        if not cursor.rowcount:
+            return None
+        row = self.connection.execute("SELECT * FROM actions WHERE id = ?", (action_id,)).fetchone()
+        return dict(row) if row else None
+
     def session_bank_ids(self, session_id: str) -> list[str]:
         """Answer bank entries already given in the session, in the order they were first given."""
         rows = self.connection.execute(

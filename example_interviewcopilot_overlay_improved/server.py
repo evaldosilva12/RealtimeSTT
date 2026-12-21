@@ -161,6 +161,11 @@ async def handle_json(message: dict[str, Any]) -> None:
         await action_service.request(session_id, message)
         return
 
+    if message_type == "action.accept":
+        if action_service is not None:
+            await action_service.accept_draft(session_id, message)
+        return
+
     if message_type == "action.cancel":
         if action_service is not None:
             await action_service.cancel(str(message.get("action_id") or ""))
@@ -411,7 +416,7 @@ class BankSuggester:
             query = f"{previous['text']} {text}"
         options = await asyncio.to_thread(action_service.bank_options, session_id, query) if text else []
         options = self.steady.filter(utterance_id, options, final, time.time())
-        if final:
+        if final and text:
             self.last_final = {"utterance_id": utterance_id, "text": text, "at": time.time()}
         signature = (final, tuple((option["id"], option["used"]) for option in options))
         if self.sent.get(utterance_id) == signature or (not options and utterance_id not in self.sent):

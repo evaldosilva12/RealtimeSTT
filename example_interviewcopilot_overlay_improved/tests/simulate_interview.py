@@ -59,6 +59,7 @@ async def serve(bank_path: str, variants_path: str, replay: dict | None = None) 
     from actions import ActionService
     from answer_bank import validate_entries
     from config import settings
+    from stt_service import is_phantom_speech
 
     entries = []
     if bank_path:
@@ -82,7 +83,10 @@ async def serve(bank_path: str, variants_path: str, replay: dict | None = None) 
                 "text": " ".join(words[:count]), "created_at": time.time(),
             })
             await asyncio.sleep(2 / words_per_second)
-        server.storage.save_utterance(utterance_id, server.session_id, "other", "final", text)
+        if is_phantom_speech(text):
+            text = ""  # as the real recognizer path does
+        else:
+            server.storage.save_utterance(utterance_id, server.session_id, "other", "final", text)
         await server.emit_transcript({
             "type": "transcript.final", "utterance_id": utterance_id, "source": "other", "status": "final",
             "text": text, "created_at": time.time(),

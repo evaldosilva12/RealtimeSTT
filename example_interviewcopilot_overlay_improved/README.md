@@ -53,17 +53,40 @@ both sides in spoken order. Use headphones: without them my microphone also reco
 - `Ctrl+Shift+Up` / `Ctrl+Shift+Down`: scroll a long answer.
 - `Ctrl+Shift+5`: one sentence per line (easier to read aloud).
 - `Ctrl+Shift+6` / `Ctrl+Shift+7`: smaller / larger answer text (14-24 px, remembered).
-- `Ctrl+Shift+8`: auto draft on/off (also the "Auto" button in the overlay).
+- `Ctrl+Shift+8`: auto draft: button / show / off (also the "Auto" button in the overlay).
 - `Ctrl+Shift+9`: show the previous answer (the last 5 are kept; press again to go further back).
 - `Alt+Shift+1` to `Alt+Shift+4`: open the prepared answer offered in that position (see Answer bank).
 
-Auto draft (off by default, remembered): when the interviewer has been quiet for
-about 1.4 s, the overlay asks for an answer by itself. The model decides if a
-question was asked; if not, nothing changes on screen and that speech is kept
-for the next draft. A draft appears only when it is ready, so what you are
-reading is not rewritten while it streams. Any manual action (Answer, Quick,
-Ask, a card click) cancels the draft in progress. Only the overlay drafts, so
-the control window never duplicates requests.
+Auto draft (remembered): when the interviewer has been quiet for about 1.4 s,
+the overlay asks for an answer by itself. The model decides if a question was
+asked; if not, nothing changes on screen and that speech is kept for the next
+draft. Any manual action (Ask, Clarify, a card click, a prepared answer)
+cancels the draft in progress. Only the overlay drafts, so the control window
+never duplicates requests. Three modes:
+
+- `button` (default): the answer waits as a green button at the right of the
+  prepared answers ("Answer" + the title of the prepared answer, or the
+  question). What I am reading is not replaced. Answer, Quick, `Ctrl+Shift+1`
+  or a click on the button shows it at once, with no wait. When the
+  interviewer says more than a "yep" after it was written, the button goes
+  away and the next pause brings a new one. A draft that was
+  not opened is stored apart (status `draft`) and is not part of the interview
+  for the next prompts, the replay or the retold answers.
+- `show`: the answer is put on screen when it is ready (as before).
+- `off`: nothing is asked by itself.
+
+While Auto is on, the quick local search offers a prepared answer only when it
+is sure (the question and the words both fit, or a very close question). With
+Auto off it also offers the weaker matches, as before.
+
+Noise from the recognizer is dropped at the server: a speech that is nothing
+but "Thank you.", "Thanks for watching!", "Mm-hmm." and the like (the list is
+`PHANTOM_SPEECH` in `stt_service.py`) is not shown, not stored and not sent to
+the model. "Okay." and "Yes." are kept: they can be a real reply.
+
+The overlay opens where it was left, with the same size (saved in
+`overlay-window.json` in Electron's user data folder; delete it to go back to
+the default place). It is pulled back on screen if the monitors changed.
 
 Answer covers what the interviewer said since the last answer was requested. If
 nothing new arrived, it answers the latest speech again. A reply of "no question

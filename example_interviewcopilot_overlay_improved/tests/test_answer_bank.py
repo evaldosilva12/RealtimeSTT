@@ -134,6 +134,25 @@ def test_option_filter() -> None:
     assert ids(steady.filter("u1", [weak, strong], False, 14.6)) == ["weak", "strong"]  # it stayed: shown
     assert ids(steady.filter("u2", [weak], False, 15.0)) == []  # new speech starts over
     assert ids(steady.filter("u2", [weak], True, 15.1)) == ["weak"]  # the end of the speech shows what fits
+    assert strong["strong"] and not weak["strong"]  # the overlay keeps only these while Auto is on
+
+
+def test_filler_words() -> None:
+    entries = ab.validate_entries(BANK + [{"id": "ask", "question": "Do you have any questions for us?",
+                                           "variants": ["What would you like to know?"], "answer": "Yes, two."}])
+    index = ab.AnswerIndex(entries)
+    first = lambda text: [option["id"] for option in ab.pick_options(index.search(text))]  # noqa: E731
+    assert "ask" not in first("so it is like a ground floor role you know and we kind of build as we go")
+    assert first("Do you have any questions for us?")[:1] == ["ask"]
+
+
+def test_phantom_speech() -> None:
+    from stt_service import is_phantom_speech
+
+    for text in ("Thank you.", "Thank you very much.", "Thanks for watching!", " you ", "Mm-hmm.", "Uh."):
+        assert is_phantom_speech(text), text
+    for text in ("Okay.", "Yes.", "Why?", "Thank you, that was a great answer.", "Do you have any questions?"):
+        assert not is_phantom_speech(text), text
 
 
 def test_comment() -> None:
@@ -180,6 +199,15 @@ def test_storage() -> None:
         storage.create_action("a2", "s1", "answer_last_n", "q")
         storage.complete_action("a2", "text", bank_ids=["about-yourself", "leaving-908"])
         assert storage.session_bank_ids("s1") == ["leaving-908", "about-yourself"]
+        # A draft (written ahead, offered as a button) is not part of the interview until it is opened.
+        storage.create_action("a3", "s1", "answer_last_n", "q3")
+        storage.complete_action("a3", "draft text", status="draft", bank_ids=["start-date"])
+        assert "start-date" not in storage.session_bank_ids("s1")
+        assert [action["response"] for action in storage.session_completed_actions("s1")] == ["text", "text"]
+        assert storage.accept_action("a3", "s1")["bank_ids"] == "start-date"
+        assert storage.accept_action("a3", "s1") is None  # only once
+        assert storage.session_bank_ids("s1")[-1] == "start-date"
+        assert storage.session_completed_actions("s1")[-1]["response"] == "draft text"
         storage.connection.close()
 
 

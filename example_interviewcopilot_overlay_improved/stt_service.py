@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import threading
 import time
 import uuid
@@ -16,6 +17,18 @@ from storage import Storage
 
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
+
+
+# What Whisper writes for silence, breathing or noise, and backchannel sounds. A speech that is
+# nothing but one of these is dropped: it is not shown, not stored and not sent to the model.
+PHANTOM_SPEECH = {
+    "thank you", "thank you very much", "thank you so much", "thanks", "thanks for watching",
+    "thank you for watching", "you", "mmhmm", "mhm", "mm", "mmm", "hmm", "uh", "um", "uhhuh",
+}
+
+
+def is_phantom_speech(text: str) -> bool:
+    return re.sub(r"[^a-z ]", "", text.lower()).strip() in PHANTOM_SPEECH
 
 
 class STTService:
@@ -136,7 +149,10 @@ class STTService:
             if not text:
                 continue
             utterance_id = self._get_current_utterance_id()
-            self.storage.save_utterance(utterance_id, self.session_id, "other", "final", text)
+            if is_phantom_speech(text):
+                text = ""  # an empty final only clears the live text in the windows
+            else:
+                self.storage.save_utterance(utterance_id, self.session_id, "other", "final", text)
             self._emit_threadsafe(
                 {
                     "type": "transcript.final",

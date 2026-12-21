@@ -198,6 +198,21 @@ class ActionService:
             {"type": "action.completed", "action_id": action_id, "response": entry["answer"], "bank_ids": [entry["id"]]}
         )
 
+    async def accept_draft(self, session_id: str, payload: dict[str, Any]) -> None:
+        """I opened a draft: it becomes an answer of the interview, for every window."""
+        action_id = str(payload.get("action_id") or "")
+        row = self.storage.accept_action(action_id, session_id)
+        if not row:
+            return
+        await self.emit(
+            {
+                "type": "action.accepted",
+                "action_id": action_id,
+                "answered_up_to": payload.get("answered_up_to"),
+                "bank_ids": row["bank_ids"].split(),
+            }
+        )
+
     async def generate_bank_variants(self, entries: list[dict[str, Any]]) -> dict[str, list[str]]:
         """Other ways an interviewer could ask each question, for the local search only.
         One model call per batch of entries, all at once. Returns {entry id: [wordings]}."""
@@ -301,6 +316,9 @@ class ActionService:
                 await self._run_screenshot_action(session_id, action_id)
                 return
 
+            # A draft is written ahead, to be offered as a button. It is stored apart ("draft") and
+            # counts as an answer of the interview only when I open it (accept_draft).
+            draft = bool(payload.get("draft"))
             source_text = self._resolve_source_text(session_id, payload)
             source_label = self._resolve_source_label(action_type, payload, source_text)
             response_mode = self._resolve_response_mode(payload)
@@ -325,7 +343,8 @@ class ActionService:
                     "label": ACTION_LABELS.get(action_type, action_type),
                     "response_mode": response_mode,
                     "auto": bool(payload.get("auto")),
-                    "answered_up_to": payload.get("answered_up_to"),
+                    "draft": draft,
+                    "answered_up_to": None if draft else payload.get("answered_up_to"),
                 }
             )
 
@@ -379,13 +398,17 @@ class ActionService:
                     response, bank_ids = retold["answer"], [retold["id"]]
             if result["provider"] == "openai":
                 self._last_warm[self._warm_key(result["model"], messages[0]["content"])] = time.time()
-            self.storage.complete_action(action_id, response, bank_ids=bank_ids)
+            self.storage.complete_action(
+                action_id, response, status="draft" if draft else "completed", bank_ids=bank_ids
+            )
             await self.emit(
                 {
                     "type": "action.completed",
                     "action_id": action_id,
                     "response": response,
                     "bank_ids": bank_ids,
+                    "bank_titles": [bank[entry_id]["title"] for entry_id in bank_ids if entry_id in bank],
+                    "draft": draft,
                     "kind": "comment" if is_comment else "answer",
                     "model_info": {
                         "provider": result["provider"],

@@ -17,6 +17,7 @@ let overlayOpacity = 1;
 let failedShortcuts = [];
 // The overlay grows downward while a long speech is on screen (see syncWindowHeight in overlay.js).
 // Base height is the height the user chose; the extra is added below it and taken away again.
+const OVERLAY_MIN_WIDTH = 420;
 const OVERLAY_MIN_HEIGHT = 240;
 let overlayBaseHeight = 0;
 let overlayExtraHeight = 0;
@@ -126,18 +127,66 @@ function createControlWindow() {
   });
 }
 
+// Where the overlay was and how large, kept between runs.
+function overlayBoundsFile() {
+  return path.join(app.getPath("userData"), "overlay-window.json");
+}
+
+function savedOverlayBounds() {
+  let saved;
+  try {
+    saved = JSON.parse(fs.readFileSync(overlayBoundsFile(), "utf8"));
+  } catch {
+    return null;
+  }
+  if (!["x", "y", "width", "height"].every((key) => Number.isFinite(saved?.[key]))) {
+    return null;
+  }
+  // The screen may have changed since (another monitor, another resolution): keep it fully visible.
+  const area = screen.getDisplayMatching(saved).workArea;
+  const width = Math.round(Math.min(Math.max(saved.width, OVERLAY_MIN_WIDTH), area.width));
+  const height = Math.round(Math.min(Math.max(saved.height, OVERLAY_MIN_HEIGHT), area.height));
+  return {
+    width,
+    height,
+    x: Math.round(Math.min(Math.max(saved.x, area.x), area.x + area.width - width)),
+    y: Math.round(Math.min(Math.max(saved.y, area.y), area.y + area.height - height)),
+  };
+}
+
+let overlayBoundsTimer = null;
+
+// The height that is saved is the one the user chose, without what a long speech added.
+function saveOverlayBoundsSoon() {
+  clearTimeout(overlayBoundsTimer);
+  overlayBoundsTimer = setTimeout(() => {
+    if (!overlayWindow || overlayWindow.isDestroyed()) {
+      return;
+    }
+    const { x, y, width } = overlayWindow.getBounds();
+    try {
+      fs.writeFileSync(overlayBoundsFile(), JSON.stringify({ x, y, width, height: overlayBaseHeight }));
+    } catch (error) {
+      console.warn(`Overlay position not saved: ${error.message}`);
+    }
+  }, 500);
+}
+
 function createOverlayWindow() {
   // Tall by default: it sits on top of the meeting, and the answer needs the room.
   const workArea = screen.getPrimaryDisplay().workArea;
-  overlayBaseHeight = Math.max(OVERLAY_MIN_HEIGHT, Math.min(720, workArea.height - 220));
-  overlayExtraHeight = 0;
-  overlayWindow = new BrowserWindow({
+  const bounds = savedOverlayBounds() || {
     width: 780,
-    height: overlayBaseHeight,
-    minWidth: 420,
-    minHeight: OVERLAY_MIN_HEIGHT,
+    height: Math.max(OVERLAY_MIN_HEIGHT, Math.min(720, workArea.height - 220)),
     x: workArea.x + 80,
     y: workArea.y + 40,
+  };
+  overlayBaseHeight = bounds.height;
+  overlayExtraHeight = 0;
+  overlayWindow = new BrowserWindow({
+    ...bounds,
+    minWidth: OVERLAY_MIN_WIDTH,
+    minHeight: OVERLAY_MIN_HEIGHT,
     title: "Interview Copilot Overlay",
     frame: false,
     transparent: true,
@@ -161,6 +210,8 @@ function createOverlayWindow() {
   });
   overlayWindow.on("move", positionPassControlWindow);
   overlayWindow.on("resize", positionPassControlWindow);
+  overlayWindow.on("move", saveOverlayBoundsSoon);
+  overlayWindow.on("resize", saveOverlayBoundsSoon);
   overlayWindow.on("show", updatePassControlVisibility);
   overlayWindow.on("hide", updatePassControlVisibility);
   overlayWindow.on("closed", () => {

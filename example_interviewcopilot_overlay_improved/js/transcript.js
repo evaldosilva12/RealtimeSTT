@@ -29,6 +29,7 @@ export function renderFinal(event) {
     livePreview = null;
     partial.hidden = true;
     if (!event.text || !event.text.trim()) {
+        renderTimeline(); // an empty final (noise that was dropped) only clears the live text
         return;
     }
     const chunks = splitFinalText(event.text);

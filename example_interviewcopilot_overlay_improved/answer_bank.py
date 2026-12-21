@@ -138,6 +138,12 @@ _STOP = set(
     "please tell that the their them there these they this to us was we were what when where which who why will with "
     "would you your about more little bit".split()
 )
+# Words that fill spoken English ("like, you know, I mean"). A prepared question such as "What would
+# you like to know?" must not be found in every speech that has "like" and "know" somewhere in it.
+_STOP |= set(
+    "like know just really kind mean thing things yeah right going got get lot well so okay actually stuff think "
+    "want need not much any into through let say see re ve also very some one way go good look".split()
+)
 
 
 def _tokens(text: str) -> list[str]:
@@ -405,6 +411,9 @@ class OptionFilter:
         self.first_seen: dict[str, float] = {}
         self.confirmed: set[str] = set()
 
+    def is_strong(self, option: dict[str, Any]) -> bool:
+        return option.get("via") == "both" or option.get("score", 0.0) >= self.STRONG_SCORE
+
     def filter(self, utterance_id: str, options: list[dict[str, Any]], final: bool, now: float) -> list[dict[str, Any]]:
         if utterance_id != self.utterance_id:
             self.utterance_id = utterance_id
@@ -412,7 +421,8 @@ class OptionFilter:
             self.confirmed = set()
         self.first_seen = {option["id"]: self.first_seen.get(option["id"], now) for option in options}
         for option in options:
-            strong = option.get("via") == "both" or option.get("score", 0.0) >= self.STRONG_SCORE
+            # The overlay shows only the strong ones while the model picks the answers (Auto).
+            option["strong"] = strong = self.is_strong(option)
             if final or strong or now - self.first_seen[option["id"]] >= self.CONFIRM_SECONDS:
                 self.confirmed.add(option["id"])
         # Once shown, an option is not taken back for a short gap in the search results.
