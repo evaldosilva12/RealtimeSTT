@@ -360,6 +360,16 @@ def pick_options(groups: list[dict[str, Any]], limit: int = 4) -> list[dict[str,
     return options[:limit]
 
 
+def shared_words(text: str, answer: str) -> float:
+    """How much of `text` is made of the words of `answer`: 0.0 to 1.0. High when `text` retells it."""
+    def words(value: str) -> set[str]:
+        found = re.findall(r"[a-z0-9]{4,}", value.lower())
+        return {word[:-1] if word.endswith("s") and len(word) > 4 else word for word in found}
+
+    mine = words(text)
+    return len(mine & words(answer)) / len(mine) if mine else 0.0
+
+
 # ---- [[entry-id]] markers in model output
 
 MARKER = re.compile(r"\[\[\s*([A-Za-z0-9][A-Za-z0-9_.-]*)\s*\]\]")

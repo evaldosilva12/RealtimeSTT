@@ -1,0 +1,62 @@
+[
+  {
+    "id": "leaving-908",
+    "title": "Why I Left 908",
+    "category": "Career Background",
+    "question": "Why did you leave 908 Engineering?",
+    "variants": [
+      "What made you decide to move on from your last company?",
+      "Why are you no longer at 908?",
+      "What happened with your last role?"
+    ],
+    "answer": "We started as an internal technology department.\n\nOver time, we also began offering technology solutions to external clients.\n\nBut the company's main business has always been engineering.\n\nIn September, we completed a major two-year project.\n\nAfter that, we talked about the next steps and agreed it was a good time for me to move on and look for new challenges."
+  },
+  {
+    "id": "failed-ai-pilot",
+    "title": "AI Project That Did Not Work",
+    "category": "AI Projects",
+    "question": "Tell me about a time an AI project or pilot didn't work out.",
+    "variants": [
+      "Have you had an AI initiative fail?",
+      "Tell me about an AI experiment that went wrong and what you learned.",
+      "What is an example of AI not being the right answer at first?"
+    ],
+    "answer": "At 908, we developed an AI solution to extract information from construction blueprints.\n\nI underestimated how complex the drawings were.\n\nThe first results were not reliable enough to use.\n\nSo I changed the approach.\n\nWe broke the problem into smaller tasks, tested different AI models, and added human validation.\n\nWhat I learned is to test what AI can really do early, and to set realistic expectations before promising anything."
+  },
+  {
+    "id": "manual-work-reduction",
+    "title": "Where the 37% Comes From",
+    "category": "Results",
+    "question": "Where does the 37% reduction in manual work come from?",
+    "variants": [
+      "How did you get to the 37 percent?",
+      "What is behind the numbers on your resume?",
+      "Can you give me the results of your automation work?"
+    ],
+    "answer": "It comes from the automation work at 908 Engineering.\n\nWe eliminated about 500 recurring tasks every month.\n\nOne example was project setup.\n\nIt used to take 15 to 20 minutes each time.\n\nAfter the automation, it took about one minute."
+  },
+  {
+    "id": "ai-training-approach",
+    "title": "Training Different Levels",
+    "category": "Training & Adoption",
+    "question": "How do you train people who have very different levels of comfort with technology?",
+    "variants": [
+      "How do you get the message across to people who are not technical?",
+      "How did you deliver your AI workshops?",
+      "How do you teach AI to someone who has never used it?"
+    ],
+    "answer": "I always start from the person's own work, not from the tool.\n\nAt 908, I delivered AI training, workshops and demonstrations for employees and clients.\n\nI used examples from their daily tasks and explained things in simple language.\n\nI also gave people time to try it and ask questions.\n\nAnd I was always clear on one point: you still need to review what the AI gives you."
+  },
+  {
+    "id": "salary-expectations",
+    "title": "Salary Expectations",
+    "category": "Logistics",
+    "question": "What are your salary expectations?",
+    "variants": [
+      "What compensation are you looking for?",
+      "What range did you have in mind?",
+      "How much are you expecting for this role?"
+    ],
+    "answer": "I'm looking for around $92,000 per year.\n\nBut I'm open to discussing it, together with the rest of the package."
+  }
+]

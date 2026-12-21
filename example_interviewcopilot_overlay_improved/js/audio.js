@@ -5,6 +5,8 @@ let othersContext = null;
 let othersNode = null;
 let mutedGain = null;
 let speechRecognition = null;
+let myStream = null;
+let myContext = null;
 
 export async function listAudioInputs(onStatus) {
     try {
@@ -98,6 +100,66 @@ export async function stopOthersAudio(onStatus) {
         othersStream = null;
     }
     onStatus("Stopped");
+}
+
+/** My microphone, only for the meeting recording: it never reaches the live transcript. */
+export async function startMyVoice(deviceId) {
+    if (myStream) {
+        return;
+    }
+    myStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+            ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+        },
+    });
+    try {
+        myContext = new AudioContext();
+        await myContext.resume();
+        await myContext.audioWorklet.addModule("js/pcm-worklet.js");
+        const { sampleRate } = myContext;
+        const node = new AudioWorkletNode(myContext, "pcm-worklet");
+        const muted = myContext.createGain();
+        muted.gain.value = 0;
+
+        // The worklet sends 128 samples at a time: group them in packets of 100 ms.
+        let packet = new Int16Array(Math.round(sampleRate / 10));
+        let filled = 0;
+        node.port.onmessage = ({ data }) => {
+            if (!(data instanceof Int16Array)) {
+                return;
+            }
+            let read = 0;
+            while (read < data.length) {
+                const count = Math.min(data.length - read, packet.length - filled);
+                packet.set(data.subarray(read, read + count), filled);
+                read += count;
+                filled += count;
+                if (filled === packet.length) {
+                    sendAudioChunk("my_audio", sampleRate, packet);
+                    packet = new Int16Array(packet.length);
+                    filled = 0;
+                }
+            }
+        };
+        myContext.createMediaStreamSource(myStream).connect(node);
+        node.connect(muted);
+        muted.connect(myContext.destination);
+    } catch (error) {
+        await stopMyVoice();
+        throw error;
+    }
+}
+
+export async function stopMyVoice() {
+    for (const track of myStream?.getTracks() || []) {
+        track.stop();
+    }
+    myStream = null;
+    await myContext?.close();
+    myContext = null;
 }
 
 export function startMyHiddenContext(onStatus) {

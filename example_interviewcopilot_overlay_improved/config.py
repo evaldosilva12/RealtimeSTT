@@ -55,6 +55,7 @@ class Settings:
     # INTERVIEW_COPILOT_DB: another database file, for tests that must not touch the real sessions.
     db_path = Path(os.getenv("INTERVIEW_COPILOT_DB") or BASE_DIR / "interview_runtime.sqlite3")
     screenshot_dir = BASE_DIR / "tmp"
+    recordings_dir = Path(os.getenv("INTERVIEW_COPILOT_RECORDINGS") or BASE_DIR / "recordings")
 
 
 settings = Settings()

@@ -305,7 +305,9 @@ function handleAutoEvent(event) {
         const text = (event.response || auto.buffer || "").trim();
         answerFinished(event.action_id, text);
         if (text && !isNoQuestion(text)) {
-            remember(auto.label ? `Auto - ${auto.label}` : "Auto", text);
+            // As for a manual answer: say when the text is my own, from the answer bank.
+            const label = event.bank_ids?.length && auto.label ? `Prepared text - ${auto.label}` : auto.label;
+            remember(label ? `Auto - ${label}` : "Auto", text);
             showHistoryEntry(0);
         }
         finishAuto();

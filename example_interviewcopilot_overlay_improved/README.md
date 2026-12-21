@@ -30,6 +30,16 @@ Electron starts `python server.py` automatically. It first tries
 
 Backend setup: see `requirements.txt` (torch must be the `cu121` build).
 
+## Meeting recording
+
+Audio menu > choose my microphone > **Record meeting**. The server saves two WAV files in
+`recordings/<date_time>/`: `me_*` (my microphone) and `them_*` (the input started with **Start input**
+or **Screen audio**). The status line shows the level of both sides and warns when one has no audio.
+My voice is not sent to the live transcript or to the answers.
+
+After the meeting, run `transcribe_last_meeting.bat`. It writes `transcript.md` in the same folder, with
+both sides in spoken order. Use headphones: without them my microphone also records the other people.
+
 ## Windows Shortcuts
 
 - `Ctrl+Shift+O`: show/hide overlay.
@@ -167,6 +177,13 @@ The bank is used in two ways:
   word for word; two or three markers for a question with several parts. When
   no entry fits, it writes the answer as before.
 
+Late in a long interview the model sometimes retells an entry in its own
+words in place of the marker, mostly when the entry is longer than the length
+rules of the interview type. When the local search is sure of the entry for
+that question (score 0.8 or more), the entry was not given yet and at least 60%
+of the words of the reply are words of the entry, the app shows the stored text
+in its place. On screen, the shorter text is replaced when the answer ends.
+
 The local search is a first guess: it misses questions that are worded very
 differently and can offer a wrong entry. Answer is the safe path. "Write other
 wordings" asks the model once for five other ways to ask each question (one
@@ -189,9 +206,11 @@ names, the words of the current question and the role and company of the
 interview are never listed. When the selected text starts with a question that
 the last answer already covered, only the new part is sent as the question.
 
-After a round, "Add last session summary" (interview setup, under Previous
-interview context) writes a short record of the session: what they asked, what
-you told them, what they told you. Review it, save, and duplicate the interview
+After a round, "Add session summary" (interview setup, under Previous
+interview context) writes a short record of a session: what they asked, what
+you told them, what they told you. The list next to the button has the last 20
+sessions in which answers were given, newest first, so the round of this
+company can be chosen when another interview or a test came after it. Review it, save, and duplicate the interview
 for the next round so the answers stay consistent with the earlier one.
 
 `replay_session.py` requests every answer of a recorded session again with the

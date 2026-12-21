@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import http.client
 import json
 import logging
 import re
@@ -228,6 +229,40 @@ class LLMService:
         await asyncio.to_thread(self._complete_openai, messages, model, 0.0, 16)
 
     def _stream_openai(
+        self,
+        messages: list[dict[str, Any]],
+        model: str,
+        temperature: float,
+        max_tokens: int,
+        emit_delta: Callable[[str], None],
+    ) -> str:
+        """One more try when the connection drops before any text arrived (a broken TLS record,
+        a closed keep-alive connection). After the first word is on screen, a failure is reported."""
+        started_text = False
+
+        def emit(text: str) -> None:
+            nonlocal started_text
+            started_text = True
+            emit_delta(text)
+
+        try:
+            return self._stream_openai_once(messages, model, temperature, max_tokens, emit)
+        except (LLMRequestError, OSError, http.client.HTTPException) as exc:
+            cause = exc.__cause__ if isinstance(exc, LLMRequestError) else exc
+            dropped = isinstance(cause, (OSError, http.client.HTTPException)) and not isinstance(
+                cause, (urllib.error.HTTPError, TimeoutError)
+            )
+            if started_text or not dropped:
+                if isinstance(exc, LLMRequestError):
+                    raise
+                raise LLMRequestError(f"OpenAI request failed: {exc}") from exc
+            logger.warning("OpenAI connection dropped before the answer started (%s); trying once more", cause)
+        try:
+            return self._stream_openai_once(messages, model, temperature, max_tokens, emit)
+        except (OSError, http.client.HTTPException) as exc:
+            raise LLMRequestError(f"OpenAI request failed: {exc}") from exc
+
+    def _stream_openai_once(
         self,
         messages: list[dict[str, Any]],
         model: str,

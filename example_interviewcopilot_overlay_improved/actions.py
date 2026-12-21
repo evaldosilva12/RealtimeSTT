@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from answer_bank import AnswerIndex, MarkerStream, expand_markers, pick_options
+from answer_bank import AnswerIndex, MarkerStream, expand_markers, pick_options, shared_words
 from config import settings
 from llm_service import LLMRequestError, LLMService
 from prompt_builder import build_system, build_user, prepared_answers_text
@@ -61,6 +61,12 @@ QUICK_RESPONSE_MAX_TOKENS = 380
 DEFAULT_RESPONSE_MAX_TOKENS = 450
 NO_QUESTION_MARKER = "(No question yet."
 BANK_CANDIDATES = 5  # full texts of the nearest entries sent with each answer request
+# The model sometimes retells a prepared answer in its own words, mostly late in a long interview
+# and when the entry is longer than the length rules. That text is replaced by the entry when the
+# local search is sure of the entry for this question and most of the text is made of its words.
+RETOLD_MIN_SEARCH_SCORE = 0.8
+RETOLD_MIN_SHARED_WORDS = 0.6
+RETOLD_MIN_WORDS = 30
 BANK_VARIANTS_BATCH = 30
 BANK_VARIANTS_PER_ENTRY = 5
 WARM_INTERVAL_SECONDS = 240
@@ -135,6 +141,19 @@ class ActionService:
                 }
             )
         return options
+
+    def _retold_entry(self, session_id: str, question: str, response: str) -> dict[str, Any] | None:
+        """The entry that `response` retells, when the model wrote sentences in place of its marker."""
+        if len(response.split()) < RETOLD_MIN_WORDS or response.startswith(NO_QUESTION_MARKER):
+            return None
+        index = self.bank_index()
+        best = pick_options(index.search(question), 1)
+        if not best or best[0]["score"] < RETOLD_MIN_SEARCH_SCORE:
+            return None
+        entry = index.by_id[best[0]["id"]]
+        if entry["id"] in self.storage.session_bank_ids(session_id):
+            return None  # already given: a new wording is what the rules ask for
+        return entry if shared_words(response, entry["answer"]) >= RETOLD_MIN_SHARED_WORDS else None
 
     async def show_bank_answer(self, session_id: str, payload: dict[str, Any]) -> None:
         """Show one entry as it was written. It is recorded like any other answer of the interview."""
@@ -345,6 +364,11 @@ class ActionService:
             finally:
                 notice_task.cancel()
             response, bank_ids = result["text"], result["bank_ids"]
+            if bank and not bank_ids and action_type in ("answer_as_me", "answer_last_n") and not payload.get("continuation"):
+                retold = self._retold_entry(session_id, source_text, response)
+                if retold:
+                    logging.info("answer bank: the model retold %s; showing the stored text", retold["id"])
+                    response, bank_ids = retold["answer"], [retold["id"]]
             if result["provider"] == "openai":
                 self._last_warm[self._warm_key(result["model"], messages[0]["content"])] = time.time()
             self.storage.complete_action(action_id, response, bank_ids=bank_ids)

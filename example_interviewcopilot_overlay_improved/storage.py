@@ -325,6 +325,30 @@ class Storage:
         ).fetchone()
         return dict(row) if row else None
 
+    def answered_sessions(self, limit: int = 20) -> list[dict[str, Any]]:
+        """The most recent sessions in which at least one answer was given, newest first.
+        Each one has what is needed to recognize it in a list: when it started, how long the
+        interviewer spoke, how many answers were given and the first longer thing that was said."""
+        rows = self.connection.execute(
+            """
+            SELECT s.id, s.started_at, COUNT(a.id) AS answers FROM sessions s
+            JOIN actions a ON a.session_id = s.id AND a.status = 'completed' AND a.response != ''
+                AND a.response NOT LIKE '(No question yet%'
+            GROUP BY s.id
+            ORDER BY s.started_at DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        sessions = []
+        for row in rows:
+            spoken = self.session_utterances(row["id"])
+            texts = [" ".join(item["text"].split()) for item in spoken]
+            preview = next((text for text in texts if len(text) >= 60), max(texts, key=len, default=""))
+            minutes = round((spoken[-1]["created_at"] - spoken[0]["created_at"]) / 60) if spoken else 0
+            sessions.append({**dict(row), "minutes": minutes, "preview": preview[:90]})
+        return sessions
+
     def export_session_history(self, session_id: str) -> str:
         utterances = self.connection.execute(
             """

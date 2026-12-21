@@ -939,6 +939,16 @@ h2 {
     gap: 16px;
 }
 
+.guardrails-foot select {
+    flex: 0 1 300px;
+    min-width: 0;
+    width: auto;
+}
+
+.guardrails-foot button {
+    flex: none;
+}
+
 .analysis-head span {
     display: block;
     color: var(--text);
@@ -1196,4 +1206,30 @@ menu {
 .response-card.no-question .response-body {
     color: var(--muted);
     font-style: italic;
+}
+
+.recording-panel {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12px;
+}
+
+.recording-panel p {
+    margin: 0;
+}
+
+.recording-panel p.ok {
+    color: #4ade80;
+}
+
+.recording-panel p.warn {
+    color: #fbbf24;
+    font-weight: 700;
+}
+
+.audio-menu > summary.recording {
+    outline: 2px solid #ef4444;
 }

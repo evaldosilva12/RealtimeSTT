@@ -1,0 +1,612 @@
+[
+  {
+    "id": "proposal-summary",
+    "category": "Proposal",
+    "question": "Can you walk us through the proposal?",
+    "variants": [
+      "What exactly are you proposing?",
+      "Give us the short version of the proposal",
+      "How would this work?"
+    ],
+    "answer": "Sure. The idea is simple.\n\nYou get a CTO now, not after the funding. That's me. I own the technology, I write and review code with the team, and I help with the investors.\n\n908 AI puts two developers on the project during the build. We deliver Release 1 for a fixed price, live with your first partner school in about six months.\n\nHosting and bug fixes are on us for the first year. And everything stays in Pilot Hub's name from day one."
+  },
+  {
+    "id": "why-cheaper",
+    "category": "Price",
+    "question": "Why is this so much cheaper than our budget?",
+    "variants": [
+      "How can it cost so much less than the investor deck?",
+      "Our model had four hundred thousand for this, why are you so low?",
+      "Is the price too good to be true?"
+    ],
+    "answer": "Good question. Your budget prices a team by the hour for seven months. I priced the actual features in Release 1.\n\nA lot of the design is already done in your demo and specs. The team is small and senior, and we use AI tools every day, so we move faster.\n\nAnd the price is fixed. If it takes us longer, that's on me, not on you."
+  },
+  {
+    "id": "small-team",
+    "category": "Delivery",
+    "question": "Can three people really deliver all of this?",
+    "variants": [
+      "Is a team of three enough?",
+      "Can you really build it with only two developers?",
+      "How do we know you can deliver?"
+    ],
+    "answer": "Yes. I did the math by feature, and the team has room to spare in six months.\n\nBut you don't have to trust that. That's what the milestones are for. You see each piece working before you pay for it. And the first payment is only the discovery."
+  },
+  {
+    "id": "timeline",
+    "category": "Delivery",
+    "question": "How sure are you about six months?",
+    "variants": [
+      "When would it be live?",
+      "What's the timeline?",
+      "Can you really go live in six months?"
+    ],
+    "answer": "I'm confident on our side. Discovery is month one. Then the student app, then the instructor and school dashboards, then billing and maintenance, and we go live in month six.\n\nWhat can slow it down is usually on the business side: scope that keeps changing, the PGI content, having the company and bank account ready for payments, and a partner school. So in discovery we write down who does what, and by when."
+  },
+  {
+    "id": "milestones",
+    "category": "Price",
+    "question": "How do the payments work?",
+    "variants": [
+      "What are the milestones?",
+      "When do we pay?",
+      "How is the payment split?"
+    ],
+    "answer": "It's five milestones. You only pay when each one is shown working and you accept it.\n\nDiscovery is fifteen percent. The student app with sign-in and PGIs on a phone is twenty-five. The instructor and school dashboards are twenty-five. Billing, maintenance and integrations are fifteen. And going live with your first school is the last twenty.\n\nThe total is two hundred thousand, two hundred ten dollars, plus GST."
+  },
+  {
+    "id": "pay-before-raise",
+    "category": "Price",
+    "question": "The funding isn't closed yet, what would we need to pay before it?",
+    "variants": [
+      "We can't pay anything until the raise closes",
+      "What do we need to pay before the funding?",
+      "We don't have the money yet"
+    ],
+    "answer": "Only the discovery comes before the funding. That's about thirty thousand dollars, and you pay it at the end, when you sign off.\n\nIt also helps with the investors. You get the technical plan, the architecture and a real build budget for the deck.\n\nEverything else waits until the funding is confirmed. We don't start the build without it."
+  },
+  {
+    "id": "raise-fails",
+    "category": "Price",
+    "question": "What if the funding doesn't happen?",
+    "variants": [
+      "What if we don't get funded?",
+      "What happens if the money doesn't come?"
+    ],
+    "answer": "Then we stop after the discovery, and you keep everything from it. The scope, the plan and the accounts are all yours, and any team can use them.\n\nNothing else starts without funding, so nobody is left with a bill they can't pay."
+  },
+  {
+    "id": "discovery",
+    "category": "Discovery",
+    "question": "What is the discovery phase?",
+    "variants": [
+      "What happens in discovery?",
+      "What do we get from the discovery?",
+      "What's the first milestone?"
+    ],
+    "answer": "It's the first month. We decide exactly what we build before we build it.\n\nWe sit with you two and lock the scope, and we agree what done means for each feature. I set up the architecture. We test one real PGI on a phone. And we open the code and hosting accounts in Pilot Hub's name.\n\nAt the end you have a written plan, a timeline and a budget you can show investors."
+  },
+  {
+    "id": "start-smaller",
+    "category": "Scope",
+    "question": "Can we start smaller?",
+    "variants": [
+      "Can we cut the scope?",
+      "What if we only want part of it?",
+      "Can we do a smaller first version?"
+    ],
+    "answer": "Yes. Discovery is where we lock the scope together. If you'd rather launch with fewer pieces, the price comes down with it.\n\nI'd just keep the core: the student app, the debrief and the training records. That's what schools will judge you on."
+  },
+  {
+    "id": "discount",
+    "category": "Price",
+    "question": "Can you do it for less?",
+    "variants": [
+      "Is there any room on the price?",
+      "Can you lower the price?",
+      "Is the price negotiable?"
+    ],
+    "answer": "The price is already well below your own budget, and it's fixed, so the risk is mine.\n\nIf you need it lower, the honest way is to take features out. We can look at that together in the discovery."
+  },
+  {
+    "id": "release1-detail",
+    "category": "Scope",
+    "question": "Can you go through Release 1 in detail, dashboard by dashboard?",
+    "variants": [
+      "What exactly is in Release 1?",
+      "Go through each dashboard for us",
+      "What does each dashboard do?",
+      "What did you understand as Release 1?",
+      "Break down Release 1 for us"
+    ],
+    "answer": "Release 1 has four dashboards, a learning layer, payments, and the basics underneath.\n\nStudent:\n- Progress to the licence, against Transport Canada minimums\n- Next lesson card, with the PGI and briefing to do first\n- Book and rebook lessons\n- Instructor feedback after every flight\n- Documents with expiry reminders: medical, permit, radio licence\n- Cost so far and balance\n\nInstructor:\n- Today's flights and each student's status\n- Set availability, accept or decline bookings\n- Student list with green, amber or red flags\n- The two-minute debrief on the phone, with e-signature\n- Send the next PGI or module to a student\n- Flight test readiness checklist\n\nFlight school:\n- One schedule for aircraft, instructors and students, with conflict checks\n- Weather cancellations and quick rebooking\n- At-risk students flagged, with one-tap actions\n- Training records ready for Transport Canada inspection, with PDF export\n- Instructor management\n- Key numbers: active students, flights, revenue\n\nMaintenance:\n- Fleet status: airworthy, due soon or grounded\n- Hobbs and tach time updated from each flight\n- Due list: 100-hour, annual, ADs, with alerts\n- Pilots report snags with a photo\n- A grounded aircraft is blocked from booking, and people are notified\n\nLearning:\n- PGIs and pre-flight briefings inside the student app\n- Unlocked when the lesson is booked\n- Short quiz at the end, so the instructor knows the student is ready\n- Ground school modules, practice exams and a readiness score\n- Ground school hours tracked for Transport Canada\n\nPayments and integrations:\n- Bills created automatically from the debrief\n- Card payments and prepaid accounts, with GST\n- Weather and NOTAMs on the lesson card\n- Export to QuickBooks or Sage\n\nUnderneath everything:\n- One login, with roles for each person\n- Works on phones, installable like an app\n- Email and push notifications, and messages\n- Import from spreadsheets\n- Admin tools for schools, users and content\n- Canadian hosting, privacy and security"
+  },
+  {
+    "id": "phase-2",
+    "category": "Scope",
+    "question": "What is left for Phase 2?",
+    "variants": [
+      "What's not in Release 1?",
+      "What comes after Release 1?",
+      "What did you leave out of the first release?"
+    ],
+    "answer": "Phase 2 is the owner and freelance dashboards, the community hub, the iPhone and Android apps, and French.\n\nThat's about a hundred and six thousand, and we quote it when you're ready."
+  },
+  {
+    "id": "start-date",
+    "category": "Delivery",
+    "question": "When could you start?",
+    "variants": [
+      "Could you start in January?",
+      "How soon can you begin?",
+      "When would the work begin?"
+    ],
+    "answer": "If we sign the agreement this month, we can start the discovery in January.\n\nThe build starts when the funding is in place. And about six months after that, you're live with your first school."
+  },
+  {
+    "id": "included",
+    "category": "Scope",
+    "question": "What is Release 1, in short or in one sentence?",
+    "variants": [
+      "What do we get?",
+      "What's in the MVP?",
+      "What features are in the first version?",
+      "What is Release 1 in one sentence?",
+      "Give us the short version of Release 1"
+    ],
+    "answer": "Everything a school needs to run a normal week: book, brief, fly, debrief, bill, and keep the aircraft and records in order.\n\nFour dashboards: student, instructor, flight school and maintenance, plus the admin side.\n\nThe PGIs, briefings and ground school run inside the student app. There's booking, the two-minute debrief, training records ready for Transport Canada, and alerts for students at risk. Plus payments and auto-billing, weather, the accounting export, notifications and data import.\n\nHosted in Canada, and ready for PIPEDA."
+  },
+  {
+    "id": "mvp-version",
+    "category": "Scope",
+    "question": "Which version of the MVP is your proposal based on?",
+    "variants": [
+      "Does your price cover the full MVP list from October?",
+      "Is everything from the feature list included?",
+      "Why is your MVP smaller than ours?",
+      "Is the community hub or the owner dashboard in your number?",
+      "Our MVP list had more things, are they in your price?"
+    ],
+    "answer": "I saw two versions of the MVP. The big list from October, with everything in it. And a smaller first release in the risk summary, under B1.\n\nMy proposal sits in the middle. It takes the core loop, and adds billing, maintenance and the ground school. Community and social come later.\n\nDoes that match how you see it?"
+  },
+  {
+    "id": "not-included",
+    "category": "Scope",
+    "question": "What is not included?",
+    "variants": [
+      "What's outside the price?",
+      "Is the content included?",
+      "What would we still need to pay for?"
+    ],
+    "answer": "Creating the course content in Storyline is not included. That stays with your content team.\n\nAlso the outside pen test, legal work and translation. The pen test is about twenty thousand, which is why I say Release 1 is about two hundred twenty thousand in total."
+  },
+  {
+    "id": "after-release",
+    "category": "Price",
+    "question": "What happens after Release 1?",
+    "variants": [
+      "What are the costs after launch?",
+      "What about phase two?",
+      "How much for new features later?"
+    ],
+    "answer": "Hosting and bug fixes are on us for the first year. You pay nothing for them until year two.\n\nPhase two is the owner and freelance dashboards, the community hub, the iOS and Android apps and French. That's about a hundred and six thousand, and we quote it when you're ready.\n\nFor new features, there's a monthly plan of a hundred twenty hours for fourteen thousand two hundred, or a hundred thirty-five an hour."
+  },
+  {
+    "id": "ownership",
+    "category": "Trust",
+    "question": "Who owns the code?",
+    "variants": [
+      "Who owns the platform?",
+      "What about the IP?",
+      "Whose name are the accounts in?"
+    ],
+    "answer": "Pilot Hub does. The code, the designs, the documentation and every hosting account are in the company's name from day one.\n\nIf it ever doesn't work out, you can change vendors, and we hand over everything."
+  },
+  {
+    "id": "last-time",
+    "category": "Trust",
+    "question": "Last time we depended on a tech person and it went badly",
+    "variants": [
+      "We had a bad experience with the previous tech team",
+      "How do we know this won't happen again?",
+      "What if you walk away?"
+    ],
+    "answer": "I understand. That's exactly why everything is in Pilot Hub's name from day one: the code, the accounts, the documentation. If it doesn't work, you change vendors with a full handover.\n\nAnd my equity vests over four years. If I step away early, the company is protected."
+  },
+  {
+    "id": "conflict",
+    "category": "Trust",
+    "question": "Isn't it a conflict for the CTO to own the company doing the work?",
+    "variants": [
+      "You would be approving your own contract",
+      "How do we handle the conflict of interest?",
+      "Who checks the vendor if you are the CTO?"
+    ],
+    "answer": "Fair question. That's why the build is a fixed price per milestone, with acceptance criteria we agree up front. There are no hours to question.\n\nAnd you approve the contract and every payment, not me. You can also change vendors at any time."
+  },
+  {
+    "id": "equity",
+    "category": "Partnership",
+    "question": "What percentage of equity are you thinking?",
+    "variants": [
+      "How much equity do you want?",
+      "What are you expecting in shares?",
+      "What would your stake be?"
+    ],
+    "answer": "I was thinking twelve percent, on four-year vesting with a one-year cliff. And the same rules for all partners.\n\nBut I'm open to shaping it together, with everyone who's part of the decision."
+  },
+  {
+    "id": "vesting",
+    "category": "Partnership",
+    "question": "How does the vesting work?",
+    "variants": [
+      "What does four-year vesting mean?",
+      "What is the cliff?",
+      "What happens to your equity if you leave?"
+    ],
+    "answer": "It means I earn the equity over time. In the first year I get nothing. If I leave in that year, I leave with zero.\n\nAt one year I get the first quarter. Then a little more each month, until four years.\n\nIt protects the company. Nobody keeps a big stake without doing the work."
+  },
+  {
+    "id": "hired-cto",
+    "category": "Partnership",
+    "question": "We planned to hire a CTO after the funding with a small stake",
+    "variants": [
+      "Why should the CTO get founder equity?",
+      "Why not just hire a CTO later?",
+      "Why do you want equity and payment?"
+    ],
+    "answer": "A hired CTO comes after the money. I'm joining before it.\n\nI help you raise it, I build at a fraction of your budget, and I cover the hosting for the first year. That's what a founding role looks like.\n\nAnd investors want to see the tech lead on the team before they write the check."
+  },
+  {
+    "id": "time-commitment",
+    "category": "Partnership",
+    "question": "How much of your time would you give to Pilot Hub?",
+    "variants": [
+      "Are you full time on this?",
+      "You also run 908 AI, how much time would you have?",
+      "How involved would you be?"
+    ],
+    "answer": "During the build, about a hundred to a hundred twenty hours a month on Pilot Hub: architecture, code, code review and managing the project. Plus two developers who work on it full time.\n\nAnd I'm the one person you call for anything technical, including investor questions."
+  },
+  {
+    "id": "why-join",
+    "category": "Partnership",
+    "question": "Why do you want to do this?",
+    "variants": [
+      "Why are you interested in Pilot Hub?",
+      "Why join us instead of just quoting?",
+      "What's in it for you?"
+    ],
+    "answer": "Honestly, I believe in it. Flight schools still run on whiteboards and spreadsheets, and you two clearly know how to fix that.\n\nWhen I went through the folder to build a quote, I kept coming back to the CTO seat. It's open, and it's near the top of your risk list. So I didn't want to just send a number. I want to build this with you, for the long term."
+  },
+  {
+    "id": "about-me",
+    "category": "Background",
+    "question": "Tell me more about your background",
+    "variants": [
+      "What's your experience?",
+      "Tell us a bit about yourself",
+      "What have you built before?",
+      "Walk us through your career"
+    ],
+    "answer": "Sure! I've been working in technology for over twenty years.\n\nI started as a software developer, and over time I moved into architecture, project management, business and team leadership.\n\nI've worked with small businesses, government organizations and large companies like Volvo, Komatsu and John Deere.\n\nI've led teams of more than thirty-five people and worked on platforms serving over fifty thousand users at the same time.\n\nBut even in leadership roles, I've always stayed close to the technical side. I still write code, design systems and work directly with developers.\n\nOne of my most recent projects was building an ERP system from scratch, connecting different areas of a business into one platform.\n\nThat's actually very similar to what Pilot Hub needs: different users, different workflows, but everything connected in one place.\n\nI also run my own technology business, so I understand that building a product is not just about technology. It's also about costs, priorities, customers and growth.\n\nAnd that's what I'd like to bring to Pilot Hub. Not just a development team, but someone who takes responsibility for the technology and helps grow the business."
+  },
+  {
+    "id": "why-partner",
+    "category": "Partnership",
+    "question": "Why do you want to join as a partner instead of just building the platform?",
+    "variants": [
+      "Why not just be our vendor?",
+      "Why do you want to be a partner?",
+      "Why not just build it and get paid?"
+    ],
+    "answer": "Because I see potential beyond the first release.\n\nI could simply build the platform, deliver it and move on to another project.\n\nBut I believe there's a real business here, and I'd like to be part of it.\n\nYou bring the aviation knowledge, the industry connections and the product vision. I bring the technology experience and the team to make it happen.\n\nI think we could complement each other really well."
+  },
+  {
+    "id": "aviation",
+    "category": "Background",
+    "question": "Do you have experience in aviation?",
+    "variants": [
+      "Have you worked with flight schools before?",
+      "Do you know the aviation industry?",
+      "Have you built anything for aviation?"
+    ],
+    "answer": "Aviation is not my background, and I don't pretend to be an expert in it.\n\nBut I've spent many years building software for industries that I didn't know at first.\n\nMy job is to listen to the people who understand the industry, learn how they work, and turn that into a reliable product.\n\nThat's why I see this as a partnership. You know aviation. I know technology."
+  },
+  {
+    "id": "ai-build",
+    "category": "Delivery",
+    "question": "Couldn't we build it ourselves with AI?",
+    "variants": [
+      "Our demo already works, why do we need a team?",
+      "We built the prototype with AI",
+      "Why not use AI tools to build it?"
+    ],
+    "answer": "The demo is a great start, and it saves us a lot of design work.\n\nBut it's the front end. A real platform needs real logins, a database, security, payments, backups and records that pass an inspection. That's the part that takes experience.\n\nWe use AI every day too. It's a big reason why our price is lower."
+  },
+  {
+    "id": "no-school",
+    "category": "Delivery",
+    "question": "What if no partner school is ready by month six?",
+    "variants": [
+      "We don't have a partner school yet",
+      "What if the pilot school isn't ready?"
+    ],
+    "answer": "Then we go live with Kirk's operation, or with a test school. The launch doesn't have to wait.\n\nWe can write that into the last milestone, so nobody is stuck."
+  },
+  {
+    "id": "pgi-mobile",
+    "category": "Product",
+    "question": "Will the PGIs work on phones?",
+    "variants": [
+      "Will Storyline work on mobile?",
+      "What about SCORM on phones?",
+      "How will the lessons play on a phone?"
+    ],
+    "answer": "That's one of the first things we check. In discovery, we take one real PGI from Storyline and test it on phones, before the build starts.\n\nIf something doesn't work well, we find out in month one, not month five."
+  },
+  {
+    "id": "debrief",
+    "category": "Product",
+    "question": "How would the debrief work for an instructor after a flight?",
+    "variants": [
+      "Instructors hate paperwork, how does the debrief work?",
+      "What does the instructor do after the flight?",
+      "How long does the debrief take?"
+    ],
+    "answer": "It's a two-minute debrief, on the phone, right after the flight. The instructor taps through what was covered and how the student did, adds a short comment, and signs it.\n\nThat one debrief does the paperwork for them. It creates the training record, it creates the bill, and it updates the aircraft hours. Nobody types the same thing twice.\n\nAnd the student sees the feedback in their app."
+  },
+  {
+    "id": "records-inspection",
+    "category": "Product",
+    "question": "Will the training records pass a Transport Canada inspection?",
+    "variants": [
+      "How do you handle the training records?",
+      "What about audits and inspections?"
+    ],
+    "answer": "That's built in. Every training record keeps an edit history, with e-signatures, and you can export it to PDF for the inspector.\n\nI've done this kind of thing on government platforms, where every change has to be traceable."
+  },
+  {
+    "id": "security",
+    "category": "Product",
+    "question": "How do you handle privacy and security?",
+    "variants": [
+      "Where is the data hosted?",
+      "What about PIPEDA?",
+      "How do you protect student data?"
+    ],
+    "answer": "The data stays in Canada. The design is ready for PIPEDA. Staff log in with two-factor, and we test the backups, not just run them.\n\nBefore launch, an outside company does a pen test, and we fix what they find."
+  },
+  {
+    "id": "tech-stack",
+    "category": "Product",
+    "question": "What technology would you use?",
+    "variants": [
+      "What's the tech stack?",
+      "What would you build it on?"
+    ],
+    "answer": "The ERP I showed you runs on Laravel and MySQL. Those are common, proven tools.\n\nFor Pilot Hub, we make the final choice in the discovery, based on what you need. What matters is that the tools are well known, so you can hire your own developers later without trouble."
+  },
+  {
+    "id": "next-steps",
+    "category": "Closing",
+    "question": "What are the next steps?",
+    "variants": [
+      "How do we move forward?",
+      "What would you need from us?",
+      "Where do we go from here?"
+    ],
+    "answer": "Here's how I see it. First, we agree on the partnership terms and the CTO role. Then we sign an NDA and put the agreement in writing.\n\nIf we can do that this month, we start the discovery in January. The first payment would be at the end of January, when the discovery is done and you sign off.\n\nThen the build starts once the funding is in place."
+  },
+  {
+    "id": "erp-summary",
+    "category": "ERP",
+    "question": "What does the ERP do?",
+    "variants": [
+      "What is an ERP?",
+      "Tell us more about the first project",
+      "What was that system for?"
+    ],
+    "answer": "It's one system that runs the whole business: orders, equipment, maintenance, safety and finance.\n\nBefore, each department had its own tools, spreadsheets and paper forms. The same information was typed again and again.\n\nNow six departments work in one place. You enter information once, and every part of the system can use it."
+  },
+  {
+    "id": "erp-role",
+    "category": "ERP",
+    "question": "What was your role in the ERP project?",
+    "variants": [
+      "Did you build the ERP yourself?",
+      "How much of that did you do?",
+      "Were you the developer or the manager on the ERP?"
+    ],
+    "answer": "I led it from the first requirements to delivery. I did the architecture, I worked on the development, and I was responsible for the delivery.\n\nAnd I still write and review code. That's how I'd work on Pilot Hub too."
+  },
+  {
+    "id": "erp-results",
+    "category": "ERP",
+    "question": "What changed for the ERP client?",
+    "variants": [
+      "What results did the ERP bring?",
+      "Did it save them money or time?",
+      "How many people use the ERP?"
+    ],
+    "answer": "Six departments now work in one system. They replaced forty-one spreadsheets and tools. More than a hundred people use it every day.\n\nAnd they save about fifteen hours a week that used to go into re-typing data.\n\nThat's what I care about most: less re-typing, fewer mistakes, and one place to look."
+  },
+  {
+    "id": "erp-aviation",
+    "category": "ERP",
+    "question": "How does the ERP relate to Pilot Hub?",
+    "variants": [
+      "That's not aviation, how is it similar?",
+      "What from the ERP can be used for flight schools?",
+      "Is that the same as what we need?"
+    ],
+    "answer": "The rules are different, but the engineering is very similar.\n\nEquipment out of service is like a grounded aircraft: nobody can book it. Safety forms are like training records: someone signs them, and every change is recorded. And scheduling, maintenance and payments are in both.\n\nYou know aviation. My job is to turn that knowledge into a platform that works every day."
+  },
+  {
+    "id": "erp-client",
+    "category": "ERP",
+    "question": "Who is the client for the ERP?",
+    "variants": [
+      "Which company is that?",
+      "Why are the names blurred?",
+      "Can you tell us the company name?"
+    ],
+    "answer": "I keep the client's name private. It's their system and their data, so I blurred it on the screens.\n\nI would protect Pilot Hub the same way. If someone asks me to show your platform, your data and your schools stay private."
+  },
+  {
+    "id": "see-live",
+    "category": "ERP",
+    "question": "Can we see the real system working?",
+    "variants": [
+      "Can you show us a live demo?",
+      "Can we try it ourselves?",
+      "Can we see more of it?"
+    ],
+    "answer": "What you saw are real screens from the system, with the private information blurred.\n\nI'm happy to walk you through a full workflow, from start to finish, with test data. We can do it now, or book a short call just for that."
+  },
+  {
+    "id": "quality",
+    "category": "Engineering",
+    "question": "How do you make sure a new feature doesn't break something?",
+    "variants": [
+      "How do you test the software?",
+      "What about bugs?",
+      "How do you keep the quality?"
+    ],
+    "answer": "We write automated checks. Every important rule has a test, and the tests run before every update.\n\nIn the ERP, more than two hundred checks run each time. If something breaks, we know before the users do.\n\nAnd every change is tracked. We can see who changed what, and when, and go back if we need to."
+  },
+  {
+    "id": "one-person-risk",
+    "category": "Trust",
+    "question": "What happens if something happens to you?",
+    "variants": [
+      "What if you get sick or leave?",
+      "Are we depending on one person again?",
+      "How do we avoid depending on one developer?"
+    ],
+    "answer": "A company should never depend on one developer. Not even me.\n\nThat's why there are three of us, and not only me. The code, the accounts and the documents are in Pilot Hub's name from day one. Every change is tracked, and the tests show how the system should work.\n\nSo another good developer can open it, understand it and continue."
+  },
+  {
+    "id": "komatsu-summary",
+    "category": "Komatsu",
+    "question": "Tell us more about the Komatsu project",
+    "variants": [
+      "What was the virtual showroom?",
+      "What did you do for Komatsu?",
+      "What was the second project?"
+    ],
+    "answer": "It was a virtual showroom to celebrate Komatsu's first hundred years.\n\nInstead of a normal website, visitors walked around the showroom, looked at the machines up close, and joined live events. All in the web browser.\n\nI was the project manager, and I also worked on it as a senior developer."
+  },
+  {
+    "id": "komatsu-scale",
+    "category": "Komatsu",
+    "question": "How did you handle fifty thousand people at the same time?",
+    "variants": [
+      "How did it not crash?",
+      "Can the platform handle many users?",
+      "Will it handle growth?",
+      "What if thousands of students use it?"
+    ],
+    "answer": "Three things. We kept the heavy content on a global network, close to the visitors. We kept the live parts separate. And we tested with a lot of traffic before every event.\n\nThe showroom stayed up during every live event.\n\nPilot Hub won't have fifty thousand people on day one. But the habits are the same: plan for the busy moments, and test before they happen."
+  },
+  {
+    "id": "easy-to-use",
+    "category": "Product",
+    "question": "How would you make the platform more intuitive?",
+    "variants": [
+      "I want it more intuitive than the demo",
+      "How do you make it easy to use?",
+      "Our instructors are not technical, will they use it?"
+    ],
+    "answer": "We start from the person, not from the screen. What does a student need to see first? What does an instructor need right after a flight?\n\nThen we test early. You and a few real users try it at each milestone, and we fix what is confusing before we go on.\n\nMy rule is simple: it can be powerful behind, but it has to feel easy in front."
+  },
+  {
+    "id": "demo-to-real",
+    "category": "Product",
+    "question": "What is missing in our demo to make it real?",
+    "variants": [
+      "Can you use what we already built?",
+      "Do we have to start over?",
+      "What's the difference between the demo and the real platform?"
+    ],
+    "answer": "We don't start over. Your demo has the users, the main workflows and the idea. That saves us a lot of time.\n\nTo make it real, we add four things. Secure user accounts. Shared live data, so everyone works from the same records. Real integrations, like payments and weather. And testing and backups, so it stays reliable."
+  },
+  {
+    "id": "school-data",
+    "category": "Product",
+    "question": "Can one school see another school's data?",
+    "variants": [
+      "How do you keep the schools separate?",
+      "Who can see the student records?",
+      "How do permissions work?"
+    ],
+    "answer": "No. Each school only sees its own data. That's built into the foundation, not added later.\n\nAnd inside a school, each person sees only what they need. A student sees their own progress. An instructor sees their students. The school sees everything in that school."
+  },
+  {
+    "id": "content-team",
+    "category": "Product",
+    "question": "How would you work with Gianna and the course?",
+    "variants": [
+      "How does the Storyline course fit in the platform?",
+      "Will the ground school work inside the app?",
+      "How do the course and the platform come together?"
+    ],
+    "answer": "Closely, and from the start. She builds the lessons in Storyline. We build the place where the lessons run.\n\nIn the first month, I'd like to take one real lesson from her and test it on a phone. Then we agree on a few simple rules for the next ones.\n\nThat way nobody builds something that doesn't fit."
+  },
+  {
+    "id": "the-team",
+    "category": "Partnership",
+    "question": "Who are the developers on your team?",
+    "variants": [
+      "Who are the two developers?",
+      "Who would work on this with you?",
+      "What does each person do?"
+    ],
+    "answer": "We're three. Me, as CTO and senior developer. And two developers from 908 AI.\n\nOne focuses on the apps that people use. The other works on the back end, the integrations and the testing.\n\nYou talk to me. I'm responsible for all of it."
+  },
+  {
+    "id": "cto-vision",
+    "category": "Partnership",
+    "question": "Where do you see yourself in Pilot Hub?",
+    "variants": [
+      "Where do you see yourself in five years?",
+      "What would you do as CTO?",
+      "What is your role after the first release?",
+      "Where do you see yourself within this company?"
+    ],
+    "answer": "As your technology partner, for the long term.\n\nFirst, I build the foundation and lead the team to launch. Then, as Pilot Hub grows, I help you build your own tech team, inside the company.\n\nIn five years, I'd like to see Pilot Hub with its own team, its own technology, and many more students finishing their training. I don't see this as just another project. I see a company I'd like to help build."
+  },
+  {
+    "id": "after-phase-one",
+    "category": "Partnership",
+    "question": "Where does 908 AI fit after the first release?",
+    "variants": [
+      "We don't want another contractor after phase one",
+      "Do we keep paying 908 AI later?",
+      "When does the technology come inside the company?"
+    ],
+    "answer": "908 AI is there to build the first release, and to cover hosting and bug fixes in the first year.\n\nAfter that, the goal is your own team inside Pilot Hub, and I lead it as CTO. We can move step by step, when the company is ready to hire.\n\nThe goal is that Pilot Hub owns its technology. Not that it depends on 908 AI."
+  },
+  {
+    "id": "cto-pay",
+    "category": "Partnership",
+    "question": "Do you expect a salary as CTO?",
+    "variants": [
+      "How do you want to be paid?",
+      "Would you work for equity?",
+      "We are not taking a salary yet, are you okay with that?"
+    ],
+    "answer": "I'm okay without a salary for now. I'm in the same boat as you two. My reward comes when the company does well.\n\nThe developers are different. They need to be paid for the build, and that's the fixed price in the proposal.\n\nLater, when the company makes money, we can talk about salaries for all of us."
+  },
+  {
+    "id": "discovery-cost",
+    "category": "Price",
+    "question": "How much is the discovery?",
+    "variants": [
+      "How much do we pay in January?",
+      "What is the first payment?",
+      "What do we need to pay first?"
+    ],
+    "answer": "It's thirty thousand and thirty-one dollars, plus GST. That's fifteen percent of the total.\n\nYou pay it at the end, when the discovery is done and you sign off. If we start in January, that's around the end of January.\n\nAnd it's part of the fixed price. It's not extra."
+  }
+]

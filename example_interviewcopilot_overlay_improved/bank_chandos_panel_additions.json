@@ -1,0 +1,548 @@
+[
+ {
+  "id": "shadow-it-under-vdc",
+  "title": "Avoiding Shadow IT",
+  "category": "Governance & Security",
+  "question": "This role sits under VDC, not IT. How do we keep it from becoming shadow IT?",
+  "variants": [
+   "How do we avoid shadow IT with this role?",
+   "You would report to operations, not IT. How does that work?",
+   "Who approves what you build?"
+  ],
+  "answer": "By agreeing on the rules with you before I build anything.\n\nI'd use only approved platforms and environments. Anything that touches company data, a new connector, or an integration would go through your team first.\n\nI'd also keep a simple list of every agent and automation, with its owner and the data it uses. Nothing should run that IT doesn't know about.\n\nSitting in VDC keeps me close to the work. Security still belongs to IT."
+ },
+ {
+  "id": "sharepoint-oversharing",
+  "title": "Messy SharePoint Permissions",
+  "category": "Governance & Security",
+  "question": "Our SharePoint permissions are a mess. Does Copilot still make sense?",
+  "variants": [
+   "We have years of project folders with open permissions. Can we still roll out Copilot?",
+   "How would you deal with oversharing before a Copilot rollout?",
+   "Should we fix SharePoint before giving people Copilot?"
+  ],
+  "answer": "Yes, but I wouldn't turn it on for everyone on day one.\n\nCopilot only shows what a person can already open. If old project sites are open to everyone, it makes that problem visible very fast.\n\nI'd work with your team to find the riskiest sites first, like HR, finance, and contracts, and fix the sharing there. If you have them, SharePoint Advanced Management and Purview sensitivity labels can help find and limit overshared content.\n\nThen we'd roll out in groups, while the cleanup continues."
+ },
+ {
+  "id": "prompt-data-flow",
+  "title": "Where Prompt Data Goes",
+  "category": "Governance & Security",
+  "question": "Where does our data go when someone types a prompt?",
+  "variants": [
+   "Is our data used to train the model?",
+   "What happens to a client contract when someone puts it in Copilot?",
+   "Is it safe to put company data in these tools?"
+  ],
+  "answer": "It depends on the tool, and that's the first thing I'd teach people.\n\nWith Microsoft 365 Copilot, prompts and answers stay inside the Microsoft 365 service boundary, with the same protections as your email and files. Microsoft says they aren't used to train the foundation models.\n\nA personal ChatGPT or Gemini account is different. The data leaves your tenant and follows that vendor's terms.\n\nSo client contracts and owner data go only into approved tools. I'd confirm the exact settings with your team."
+ },
+ {
+  "id": "data-residency",
+  "title": "Privacy Law & Data Residency",
+  "category": "Governance & Security",
+  "question": "We are a Canadian company. How do you think about privacy law and data residency?",
+  "variants": [
+   "Does data residency matter for AI tools?",
+   "How would you handle privacy requirements for AI?",
+   "What about clients who require their data to stay in Canada?"
+  ],
+  "answer": "It matters, and it's not my call alone. I'd want you and legal to set the rules.\n\nFor each tool, I'd ask four simple things. Where is the data stored? Where is it processed? How long is it kept? And can the vendor use it for training?\n\nSome owners, especially public ones, also put data location rules in their contracts. So I'd check the project requirements too, not only the company policy.\n\nThen I'd turn that into plain guidance people can follow."
+ },
+ {
+  "id": "ai-use-policy",
+  "title": "AI Acceptable Use Policy",
+  "category": "Governance & Security",
+  "question": "What would you put in an AI acceptable use policy?",
+  "variants": [
+   "What should our AI policy say?",
+   "What rules would you give employees for using AI?",
+   "How would you write AI guidelines for staff?"
+  ],
+  "answer": "I'd keep it short enough that people really read it.\n\nWhich tools are approved, and for what. What data can never go into a tool we haven't approved, like personal information or client contracts. That the person is still responsible for checking the result. And where to go with a question or a new idea.\n\nI'd add real examples from Chandos work. An example is easier to remember than a rule.\n\nAnd I'd review it often, because the tools change fast."
+ },
+ {
+  "id": "citizen-agents",
+  "title": "Who Can Build Agents",
+  "category": "Governance & Security",
+  "question": "Should employees be allowed to build their own agents in Copilot Studio?",
+  "variants": [
+   "Do we lock down agent building or open it up?",
+   "What do you think about citizen developers building agents?",
+   "Who should be allowed to create and share agents?"
+  ],
+  "answer": "Yes, but with limits. If we lock it down completely, people find another way.\n\nI see two levels. A simple agent that only reads a person's own files or an approved SharePoint site is low risk. Trained employees could build those in a controlled environment.\n\nAnything with connectors, actions, or company-wide sharing would need a review by your team before it's published.\n\nAnd I'd keep a list of all the agents, so we always know what exists and who owns it."
+ },
+ {
+  "id": "power-platform-environments",
+  "title": "Dev, Test & Production Environments",
+  "category": "Governance & Security",
+  "question": "How would you set up Power Platform environments for agents: dev, test and production?",
+  "variants": [
+   "What environment strategy would you use for Copilot Studio?",
+   "How do you move an agent from development to production?",
+   "How would you handle ALM for agents and flows?"
+  ],
+  "answer": "I'd follow the setup your team already has. If we're starting fresh, I'd keep three environments: development, test, and production.\n\nWe'd build inside solutions, so an agent and its flows move together. Each environment has its own connections and settings, so a test never touches production data.\n\nMakers work only in development. Moving to production goes through a pipeline or an admin, after testing.\n\nAnd each environment gets its own data policies and security groups."
+ },
+ {
+  "id": "agent-support-model",
+  "title": "Support After Go-Live",
+  "category": "Governance & Security",
+  "question": "Who supports an agent after it goes live?",
+  "variants": [
+   "Does this end up on the service desk?",
+   "Who owns an AI solution once it is in production?",
+   "What is the support model for the things you build?"
+  ],
+  "answer": "We should decide that before it goes live, not after.\n\nI see three parts. The business owner owns the content and decides if the answers are right. I'd be the first contact for how the agent behaves, and I'd fix or improve it. Your team owns the platform, access, and security.\n\nI'd give the service desk a one-page guide: what the agent does, common issues, and when to send the ticket to me.\n\nI don't want my projects to become surprise work for your team."
+ },
+ {
+  "id": "agent-monitoring",
+  "title": "Monitoring Agents in Production",
+  "category": "Governance & Security",
+  "question": "How would you monitor agents once they are in production?",
+  "variants": [
+   "What logging and auditing would you want for agents?",
+   "How do we know what an agent is doing?",
+   "How would you audit AI usage?"
+  ],
+  "answer": "I'd look at three things: usage, quality, and security.\n\nFor usage and quality, Copilot Studio has analytics. It shows the sessions, the questions the agent couldn't answer, and the user feedback. I'd review those every week at the start.\n\nFor security and audit, I'd rely on what your team already uses, like the Purview audit log and the Power Platform admin center.\n\nFor any agent that takes actions, I'd also log every action with the user, the time, and the result. And I'd agree with you on what should trigger an alert."
+ },
+ {
+  "id": "ai-vendor-evaluation",
+  "title": "Evaluating an AI Vendor",
+  "category": "Governance & Security",
+  "question": "A department wants to buy an AI tool from a startup. How would you evaluate it?",
+  "variants": [
+   "How do you evaluate a third-party AI product?",
+   "What would you check before we approve a new AI vendor?",
+   "Someone saw an AI tool at a conference and wants it. What do you do?"
+  ],
+  "answer": "I'd start with the problem, not the product. What are they trying to fix, and can a tool we already have do it?\n\nIf not, I'd look at the vendor with your team. Where does the data go, do they train on it, does it support single sign-on, and do they have something like a SOC 2 report?\n\nI'd also ask about the cost at our size, and how we get our data out if they shut down.\n\nThen a short pilot with test data before anyone signs."
+ },
+ {
+  "id": "unapproved-automation-tools",
+  "title": "n8n, Make & Zapier Not Allowed",
+  "category": "Governance & Security",
+  "question": "You have n8n, Make and Zapier on your resume. We do not allow those here. Is that a problem?",
+  "variants": [
+   "Are you fine working only with Microsoft tools?",
+   "We are a Microsoft shop. Can you work with that?",
+   "What if you cannot use the automation tools you know?"
+  ],
+  "answer": "No, not at all. The tool matters less than the method.\n\nWhat I learned with those tools is how to map a process, connect systems through APIs, and handle errors. That's the same in Power Automate.\n\nI've used Power Automate, and I'm familiar with Copilot Studio. So I'd work inside what your team supports.\n\nIf I ever thought we needed something else, I'd bring it to you first, with a clear reason."
+ },
+ {
+  "id": "documentation-handover",
+  "title": "Documentation & Handover",
+  "category": "Governance & Security",
+  "question": "How do you document what you build so the team is not stuck when you are away?",
+  "variants": [
+   "What happens to your automations if you leave?",
+   "How do you avoid being a single point of failure?",
+   "How would you hand over a solution to IT?"
+  ],
+  "answer": "I'd keep one short page for each solution, written for the person who has to fix it, not for me.\n\nWhat it does and who owns it. What it connects to and which accounts it uses. Where the configuration lives. Common failures and how to fix them.\n\nEverything would be built in a shared environment with shared ownership, never under my personal account.\n\nAnd before going live, I'd walk someone on your team through it."
+ },
+ {
+  "id": "data-team-collaboration",
+  "title": "Working with Data Engineering",
+  "category": "Governance & Security",
+  "question": "How would you work with our data engineering and reporting team?",
+  "variants": [
+   "Our data team owns the warehouse. How do you fit in?",
+   "How would you use our existing data and reports for AI?",
+   "Would you build your own reports or work with the reporting team?"
+  ],
+  "answer": "I see them as the owners of the data. I'd be a customer of it.\n\nWhen a use case needs company data, I'd go to them first and ask what already exists. A clean table or a report that's already there is better than a new extract built by me.\n\nI'd also bring them what I hear from the business: which numbers people can't find, and which reports they don't trust.\n\nAnd for adoption reporting, I'd rather build it with them in Power BI than keep my own spreadsheet."
+ },
+ {
+  "id": "ai-accountability",
+  "title": "Accountability for Wrong Answers",
+  "category": "Governance & Security",
+  "question": "If an agent gives a wrong answer and someone acts on it, who is accountable?",
+  "variants": [
+   "Who is responsible when AI is wrong?",
+   "Who owns the risk of an AI mistake?",
+   "What if someone makes a bad decision because of Copilot?"
+  ],
+  "answer": "The person still owns the decision. AI doesn't change that, and I'd say it clearly in every training.\n\nBut we own the design. If we put an agent in front of people, it has to show its sources, say when it doesn't know, and stay inside its task.\n\nFor high-risk topics like safety, contracts, or engineering, the agent should support a qualified person, not replace the check.\n\nAnd if something goes wrong, we look at it together and fix the agent or the process."
+ },
+ {
+  "id": "when-not-ai",
+  "title": "When Not to Use AI",
+  "category": "AI Opportunity Discovery",
+  "question": "When would you tell a team not to use AI?",
+  "variants": [
+   "What would make you say no to an AI idea?",
+   "When is AI the wrong tool?",
+   "Have you ever recommended against using AI?"
+  ],
+  "answer": "A few cases.\n\nWhen the task needs the exact same answer every time, like a calculation or a rule. Regular automation does that better and cheaper.\n\nWhen nobody can check the result, or when a mistake would be very costly.\n\nWhen the data isn't ready, or isn't approved for the tool.\n\nAnd when the real problem is the process. Then we fix the process first.\n\nI'd still try to help them, just with a different solution."
+ },
+ {
+  "id": "mcp-view",
+  "title": "Model Context Protocol",
+  "category": "AI Agents & Architecture",
+  "question": "What is your take on MCP?",
+  "variants": [
+   "Would you use the Model Context Protocol here?",
+   "How do you see MCP servers fitting in?",
+   "What do you think about connecting agents to tools with MCP?"
+  ],
+  "answer": "I think it's useful. It gives agents a standard way to connect to tools and data, so we don't need a custom integration for every system. Copilot Studio supports it now.\n\nBut I'd treat an MCP server like any other integration. It has to come from a source we trust, use the right login, and give the agent only the access it needs.\n\nThere are real risks too, like a tool description that carries hidden instructions.\n\nSo I'd use only approved servers, and review them with your team."
+ },
+ {
+  "id": "local-models",
+  "title": "Local or On-Prem Models",
+  "category": "AI Agents & Architecture",
+  "question": "Would you run a model locally or on-premises instead of using the cloud?",
+  "variants": [
+   "What do you think about self-hosted models?",
+   "Should we host our own LLM?",
+   "When does an on-prem model make sense?"
+  ],
+  "answer": "Only with a clear reason.\n\nA local model makes sense when the data can't leave the building, or when there's no connection, like on some job sites.\n\nBut then we have to run the hardware, the updates, and the security ourselves. And the quality is usually lower than the large cloud models.\n\nFor most of what Chandos needs, I'd stay with the approved cloud tools. I'd look at local only for a specific case, and with your team."
+ },
+ {
+  "id": "questions-for-kevin",
+  "title": "Questions for Kevin (IT)",
+  "category": "Questions for Kevin",
+  "question": "Do you have any questions for Kevin about IT?",
+  "variants": [
+   "Any questions for me on the IT side?",
+   "What would you like to ask IT?",
+   "Anything you want to know about our systems or security?"
+  ],
+  "answer": "Yes, a few.\n\n1. What worries you most about AI at Chandos today?\n\n2. How ready are your SharePoint permissions and sensitivity labels for a wider Copilot rollout?\n\n3. How are your Power Platform environments and data policies set up today?\n\n4. What's the process now when someone wants a new AI tool or connector?\n\n5. What would you like me to bring to your team first, and how early?\n\n6. What does your data team already have that AI projects could build on?"
+ },
+ {
+  "id": "training-stick",
+  "title": "Making Training Stick",
+  "category": "Training & Field Enablement",
+  "question": "How do you make training stick after the workshop?",
+  "variants": [
+   "People go back to the old way a week later. What do you do?",
+   "How do you follow up after a training session?",
+   "How do you turn a workshop into a habit?"
+  ],
+  "answer": "The workshop is only the start. What happens in the next two weeks matters more.\n\nI'd end every session with one task people do on their own work, not on my example.\n\nThen I'd follow up: a short check-in a week later, office hours, and a place to ask questions.\n\nI'd also ask managers to bring it into their team meetings. Something like, show me one thing you did with Copilot this week.\n\nIf it saves them time on real work, they keep using it."
+ },
+ {
+  "id": "leadership-adoption",
+  "title": "Getting Leaders to Use AI",
+  "category": "Training & Field Enablement",
+  "question": "How would you get senior leaders and project directors to use AI themselves?",
+  "variants": [
+   "How do you get executive buy-in for AI?",
+   "What would you do with managers who do not use Copilot?",
+   "How do you get leaders to lead by example?"
+  ],
+  "answer": "I wouldn't put them in a class. I'd sit with each one for 20 or 30 minutes.\n\nI'd use their own work: the meeting they have tomorrow, a long report, their inbox. If Copilot saves them time that same day, they come back.\n\nThen I'd ask them to share one example with their teams.\n\nPeople watch what leaders do. When a project director says, I used it for this, it helps more than any training I can run."
+ },
+ {
+  "id": "champions-community",
+  "title": "Growing the AI Community",
+  "category": "Training & Field Enablement",
+  "question": "How would you grow the AI at Chandos community?",
+  "variants": [
+   "How would you set up champions in each office?",
+   "How would you keep an AI community active?",
+   "How do you get people to share what they do with AI?"
+  ],
+  "answer": "I'd start with the people who are already active. They're the natural champions.\n\nI'd want at least one in each office and each main group, including the field. I'd give them early access to new things, a direct line to me, and a short call every month.\n\nFor the community itself, I'd keep it simple: real examples from Chandos people, a prompt of the week, and quick answers to questions.\n\nAnd I'd make sure the champions get credit for it. It's extra work for them."
+ },
+ {
+  "id": "communicate-wins",
+  "title": "Communicating Wins",
+  "category": "Training & Field Enablement",
+  "question": "How would you communicate AI wins across the company?",
+  "variants": [
+   "How do you get people to hear about what is working?",
+   "How would you handle communications for the AI program?",
+   "How do you share success stories?"
+  ],
+  "answer": "With short stories from real people. Not with announcements from the AI team.\n\nA superintendent or a coordinator shows what they did, how long it took before, and how long it takes now. One or two minutes, on video or in a team meeting.\n\nI'd use the channels people already read, and I'd work with your communications team on that.\n\nI'd share what didn't work too. People trust the wins more when we're honest about the limits."
+ },
+ {
+  "id": "training-effectiveness",
+  "title": "Measuring Training",
+  "category": "Training & Field Enablement",
+  "question": "How do you know if the training worked?",
+  "variants": [
+   "How do you measure training effectiveness?",
+   "How would you evaluate a workshop?",
+   "What tells you people actually learned something?"
+  ],
+  "answer": "Not from the survey at the end. People are polite.\n\nI'd look at what happens after. Are those people using Copilot more a month later? The usage reports can show that by group.\n\nI'd also ask each person for one real example of something they did with it. If they can't give one, the training didn't land.\n\nAnd I'd watch the questions. When they change from how do I start to how do I do this better, that's progress."
+ },
+ {
+  "id": "over-trust-ai",
+  "title": "People Who Trust AI Too Much",
+  "category": "Training & Field Enablement",
+  "question": "What about someone who trusts AI too much and stops checking the results?",
+  "variants": [
+   "How do you deal with over-reliance on AI?",
+   "What if people copy and paste without reviewing?",
+   "How do you teach people to verify AI output?"
+  ],
+  "answer": "That one worries me more than the person who refuses.\n\nIn training, I'd show a real example where the AI is wrong but sounds sure. People remember that.\n\nI'd teach a simple rule: the more it matters, the more you check. A draft email is low risk. A quantity, a date, or a contract clause always goes back to the source.\n\nAnd for the agents we build, I'd show the sources in every answer, so checking takes one click."
+ },
+ {
+  "id": "idea-intake",
+  "title": "AI Idea Intake",
+  "category": "AI Opportunity Discovery",
+  "question": "How would you run the intake process for AI ideas?",
+  "variants": [
+   "Somebody has an AI idea. What happens next?",
+   "How would employees submit AI opportunities?",
+   "What would your intake form look like?"
+  ],
+  "answer": "I'd make it very easy to submit. A short form with a few questions: what's the problem, how often does it happen, who's affected, and what do you do today?\n\nThen I'd talk to the person within a few days. Sometimes the answer is a tool they already have, and we solve it right there.\n\nThe rest goes into one list with a status everyone can see. You and I would review it on a regular rhythm and decide what moves forward.\n\nAnd every person gets an answer, even when it's a no."
+ },
+ {
+  "id": "reject-idea",
+  "title": "Saying No to an Idea",
+  "category": "AI Opportunity Discovery",
+  "question": "How do you tell someone their idea is not going forward?",
+  "variants": [
+   "How do you say no without killing enthusiasm?",
+   "What do you do with ideas that do not make the cut?",
+   "How do you turn down a request from an employee?"
+  ],
+  "answer": "Quickly, and in person. Hearing nothing is worse than hearing no.\n\nI'd explain the real reason: the value, the risk, the data, or the timing. And I'd say what would need to change for us to look at it again.\n\nOften I can still help with part of the problem, using a tool they already have.\n\nAnd I'd thank them. I want that person to bring me the next idea too."
+ },
+ {
+  "id": "gc-experience-gap",
+  "title": "No General Contractor Experience",
+  "category": "Career Background",
+  "question": "You have not worked for a general contractor. What is your biggest gap?",
+  "variants": [
+   "What do you need to learn about construction?",
+   "Where would you need the most help in this role?",
+   "You have not worked on a job site. Is that a concern?"
+  ],
+  "answer": "The field. I've worked with construction clients for the last three years, but mostly on the office side: project setup, documents, and systems like Procore, Bluebeam, and Accubid.\n\nI haven't spent my days on a job site with a superintendent and the crews.\n\nSo early on, I'd ask to spend time on site. I want to see how a day really runs before I suggest anything.\n\nI learn fast, and I'm not afraid to ask basic questions."
+ },
+ {
+  "id": "offload-vince",
+  "title": "Taking Work Off Vince's Plate",
+  "category": "Strategy & Roadmap",
+  "question": "I have been doing this alone for a year. What would you take off my plate first?",
+  "variants": [
+   "How would you make my life easier?",
+   "What part of the AI work would you take over first?",
+   "Where would you start helping me?"
+  ],
+  "answer": "The follow-up work, first. Tracking the ideas and pilots, chasing owners, keeping the list current. That takes a lot of time and doesn't need to be you.\n\nSecond, the questions. I can be the first person people go to for, how do I do this in Copilot?\n\nThird, the training sessions and the materials.\n\nThat leaves you with the decisions and the direction. And you'd get a short update from me every week, so you still know what's going on."
+ },
+ {
+  "id": "role-based-training-plan",
+  "title": "Training Plan by Role",
+  "category": "Training & Field Enablement",
+  "question": "How would you build a training plan for office staff, project managers and site superintendents?",
+  "variants": [
+   "What would role-based AI training look like?",
+   "How would you train different groups differently?",
+   "What would an AI curriculum for Chandos look like?"
+  ],
+  "answer": "The same basics for everyone, then different examples for each group.\n\nOffice staff: email, meetings, documents, and Excel. A normal one-hour session works for them.\n\nProject managers: meeting notes, RFIs, submittals, and finding information in specs and contracts. I'd use real project documents.\n\nSuperintendents: short, on site, and on the phone. A voice note that becomes a daily report, or a quick question about a spec. Fifteen minutes at a toolbox meeting, not a classroom.\n\nAnd I'd build each one with a person from that group."
+ },
+ {
+  "id": "quick-win-first-month",
+  "title": "Quick Win in the First Month",
+  "category": "Strategy & Roadmap",
+  "question": "What quick win would you go for in the first month?",
+  "variants": [
+   "How would you show value early?",
+   "What is a low-risk first project?",
+   "What would be your first pilot?"
+  ],
+  "answer": "I'd pick something small that people already ask for and that uses the tools you already have.\n\nA good example is meeting notes and action items with Copilot, for one project team. No integration, low risk, and people feel the result the same week.\n\nI'd measure it in a simple way, like the time spent on notes before and after, and I'd get one person to tell the story.\n\nIt doesn't have to be big. People just need to see that it works."
+ },
+ {
+  "id": "loved-pilot-weak-numbers",
+  "title": "Popular Pilot, Weak Numbers",
+  "category": "ROI & Program Management",
+  "question": "What if people love a pilot but the numbers do not support it?",
+  "variants": [
+   "How do you handle a popular pilot with no clear ROI?",
+   "What if users like a tool but we cannot show the value?",
+   "Would you stop a pilot that people enjoy?"
+  ],
+  "answer": "First, I'd check if we're measuring the right thing. Sometimes the value is quality or less stress, not hours.\n\nIf people love it, I'd ask them what exactly it gives them. That often shows a benefit we didn't plan to measure.\n\nBut if the value still isn't there, I'd be honest with you about it. We could make it smaller, lower the cost, or stop.\n\nI wouldn't keep a pilot going only because people like it. But I wouldn't stop it over one number either."
+ },
+ {
+  "id": "know-chandos",
+  "title": "What I Know About Chandos",
+  "category": "Career Background",
+  "question": "What do you know about Chandos?",
+  "variants": [
+   "What do you know about how we deliver projects?",
+   "Have you looked into our company?",
+   "What stands out to you about Chandos?",
+   "What is your read on where we are with AI?",
+   "What do you know about us?",
+   "What do you know about our company?",
+   "What have you learned about us so far?"
+  ],
+  "answer": "What stood out to me is how you work, more than what you build.\n\nThe employees own the company. And on many projects, the owner, the designers, and the trades work as one team and share the risk. To me, that means your people are used to sharing information and solving problems together.\n\nThat matters a lot for AI. In most companies, the hard part is getting people to share what they know. At Chandos, people already have that habit.\n\nI also see where you are today. Copilot is at about 40 percent, most of the AI work has been on one person, and the next step is to reach every office and the field.\n\nI like that stage. You already have the tools. Now the work is with people."
+ },
+ {
+  "id": "specialist-after-manager",
+  "title": "Specialist Role After Managing",
+  "category": "Career Background",
+  "question": "You were a program manager and led a team. This is a specialist role. Are you okay with that?",
+  "variants": [
+   "Are you overqualified for this role?",
+   "Will you be bored in a year?",
+   "Why take a specialist role at this point in your career?"
+  ],
+  "answer": "Yes, and I thought about that before I applied.\n\nWhat I liked most in my last roles was working with people on real problems, and then seeing them use what we built. This role is exactly that.\n\nIt's also a new program, in a bigger company than I've worked in before. There's a lot for me to learn at Chandos, especially about construction.\n\nAnd the posting says the role can grow as the program grows. That works for me."
+ },
+ {
+  "id": "individual-contributor",
+  "title": "Working Without a Team",
+  "category": "Career Background",
+  "question": "You would have no team here. How do you feel about being an individual contributor?",
+  "variants": [
+   "Are you fine working on your own?",
+   "You managed people before. Will you miss that?",
+   "How do you work without direct reports?"
+  ],
+  "answer": "I'm fine with that. Even when I managed a team, I stayed close to the work.\n\nAnd in this role, I wouldn't really be alone. The work gets done with the project teams, with you, and with IT. My job is to connect those people, and I don't need them to report to me for that.\n\nWhat I'd miss from managing is helping people grow. But training and coaching people on AI gives me a lot of that."
+ },
+ {
+  "id": "ambiguity",
+  "title": "Handling Ambiguity",
+  "category": "Behavioural Questions",
+  "question": "This role is not fully defined yet. How do you handle ambiguity?",
+  "variants": [
+   "How do you work when the priorities are not clear?",
+   "What do you do when nobody tells you what to do?",
+   "Are you comfortable building a role from scratch?"
+  ],
+  "answer": "I'm used to it. At 908, we started as an internal technology department and ended up serving outside clients. Nobody gave me a job description for that.\n\nWhat works for me is to make things concrete quickly. I'd write down what I think the priorities are for the first month, and check them with you.\n\nThen I'd adjust as we learn. I'd rather show you something small and be corrected than wait for a perfect plan.\n\nAnd if I'm not sure something is my call, I ask."
+ },
+ {
+  "id": "vince-kevin-disagree",
+  "title": "When VDC and IT Disagree",
+  "category": "Behavioural Questions",
+  "question": "What if Vince and Kevin disagree about something you are working on?",
+  "variants": [
+   "You would be in the middle between operations and IT. How do you handle that?",
+   "What if the business wants speed and IT wants more time?",
+   "What do you do when two leaders give you different directions?"
+  ],
+  "answer": "First, I wouldn't pick a side, and I wouldn't carry messages between you.\n\nI'd try to understand what's behind each position. Most of the time it's speed on one side and risk on the other, and both are fair.\n\nThen I'd bring an option that covers both. For example, a small pilot with test data, so the business can move while IT finishes the review.\n\nIf that doesn't solve it, I'd put the facts on one page and ask the two of you to decide together. That decision isn't mine to make."
+ },
+ {
+  "id": "day-one-access",
+  "title": "Access on Day One",
+  "category": "Governance & Security",
+  "question": "What access would you expect from IT on day one?",
+  "variants": [
+   "Are you going to ask for admin rights?",
+   "What permissions would you need to do this job?",
+   "What would you need from my team to get started?"
+  ],
+  "answer": "The same as any new employee, to start. I don't need admin rights.\n\nAfter that, I'd ask for a maker role in a development environment, so I can build and test without touching production. And read access to the Copilot usage reports, if you're comfortable with that.\n\nAnything more, I'd ask for case by case, with the reason.\n\nI'd rather have less access and a fast way to ask for more."
+ },
+ {
+  "id": "agent-autonomy",
+  "title": "How Much Agents Act Alone",
+  "category": "Governance & Security",
+  "question": "How far would you let an agent act on its own, without a person approving?",
+  "variants": [
+   "When does an agent need human approval?",
+   "Would you let an agent write into our systems?",
+   "Where do you draw the line on autonomous agents?"
+  ],
+  "answer": "It depends on what happens if it's wrong.\n\nReading and drafting, I'd let it run. Finding a document, writing a summary, preparing a draft RFI. A person sees the result before anything happens.\n\nWriting into a system is different. Creating a record, sending an email outside, changing a date. There, I want a person to confirm first, at least at the start.\n\nAfter a few months of logs with very few errors, we could open it up for the low-risk actions. Never for safety, money, or contracts."
+ },
+ {
+  "id": "agent-incident-first-hour",
+  "title": "Security Incident with an Agent",
+  "category": "Governance & Security",
+  "question": "If an agent you built caused a security incident, what would you do first?",
+  "variants": [
+   "What would you do in the first hour of an AI incident?",
+   "An agent exposed something it should not have. What now?",
+   "How would you respond if one of your automations leaked data?"
+  ],
+  "answer": "Turn it off first. Then call your team. I wouldn't try to investigate alone or fix it quietly.\n\nI'd give you everything I know: what the agent can reach, which accounts it uses, the logs, and who used it.\n\nAfter that, it's your incident process, and I'd follow it. I'd help with the users and the business side.\n\nLater, I'd want to know how it got past our tests, and I'd add that case to the test set before the agent goes back on."
+ },
+ {
+  "id": "usage-report-privacy",
+  "title": "Privacy of Usage Reports",
+  "category": "Governance & Security",
+  "question": "The Copilot usage reports show what each employee does. How do you handle the privacy side?",
+  "variants": [
+   "Would you report on individual employees?",
+   "How do you measure adoption without watching people?",
+   "Who should see the Copilot usage data?"
+  ],
+  "answer": "I'd only look at groups, not at people. By department or by office is enough to plan training.\n\nI'd agree with you and HR on who can see what, and I'd tell employees plainly what we track and why.\n\nI wouldn't use it to rank people, or put names in a report for managers. When people feel watched, they stop trying things.\n\nIf I want to know why one person isn't using it, I'll just ask them."
+ },
+ {
+  "id": "it-backlog-priority",
+  "title": "IT Backlog and My Requests",
+  "category": "Governance & Security",
+  "question": "My team has its own backlog. Why should your requests go first?",
+  "variants": [
+   "How would you get time from a busy IT team?",
+   "We do not have capacity for a lot of AI requests. What then?",
+   "How do you avoid overloading IT?"
+  ],
+  "answer": "They shouldn't, not by default.\n\nMy job is to make my requests easy for you. That means a clear problem, the value, the data involved, and exactly what I need from your team. No vague tickets.\n\nI'd also try to need you less. If I work inside approved environments with approved connectors, most small things don't need a review each time.\n\nFor the bigger ones, we could set a regular slot, maybe every two weeks, to look at the list together. Then you can plan for it."
+ },
+ {
+  "id": "agent-types",
+  "title": "Declarative, SharePoint & Copilot Studio Agents",
+  "category": "AI Agents & Architecture",
+  "question": "What is the difference between a declarative agent, a SharePoint agent and a Copilot Studio agent?",
+  "variants": [
+   "Which kind of agent would you build for what?",
+   "When is a SharePoint agent enough?",
+   "What are the options for building agents in Microsoft 365?"
+  ],
+  "answer": "They go from simple to more powerful.\n\nA SharePoint agent is the simplest. It answers questions about one site or a set of files, and the site owner can create it.\n\nA declarative agent runs inside Microsoft 365 Copilot. You give it instructions, knowledge, and maybe some actions, but it uses Copilot's own model and security.\n\nA custom agent in Copilot Studio gives you the most control: your own topics, connectors, actions, and other channels like Teams or a website.\n\nI'd always start with the simplest one that does the job."
+ },
+ {
+  "id": "biggest-ai-risk",
+  "title": "Biggest AI Risk",
+  "category": "Governance & Security",
+  "question": "What is the biggest AI risk for a company like Chandos?",
+  "variants": [
+   "What worries you most about AI in construction?",
+   "What could go wrong with AI here?",
+   "What is the downside of rolling out AI?"
+  ],
+  "answer": "I think it's a quiet one. People trusting an answer that looks right and isn't.\n\nIn construction, a wrong quantity, an old drawing revision, or a missed clause in a contract can cost real money. And AI sounds sure even when it's wrong.\n\nThe second one is data going into tools we haven't approved.\n\nBoth are about habits more than technology. That's why I'd put so much into training, and into agents that always show their sources."
+ },
+ {
+  "id": "ai-hype",
+  "title": "AI Hype to Ignore",
+  "category": "Strategy & Roadmap",
+  "question": "Is there any AI hype we should ignore right now?",
+  "variants": [
+   "What is overrated in AI today?",
+   "What AI trend would you not chase?",
+   "Where do you think the AI market is overselling?"
+  ],
+  "answer": "Agents that run a whole process with nobody watching. The demos look great, but I wouldn't trust that on a live project yet.\n\nAlso the idea that we need a new tool every month. Most of the value is still in getting people to use well what you already pay for.\n\nWhat I wouldn't ignore is agents for small, clear tasks, with a person checking the result. That part is real, and it works today."
+ },
+ {
+  "id": "copilot-studio-experience",
+  "title": "Copilot Studio Experience",
+  "category": "AI Agents & Architecture",
+  "question": "Have you deployed enterprise-level Copilot Studio agents before?",
+  "variants": [
+   "How much hands-on Copilot Studio experience do you have?",
+   "Have you built agents at this scale?",
+   "What is your production experience with Copilot Studio?",
+   "Have you actually built anything in Copilot Studio?",
+   "How well do you know Copilot Studio?"
+  ],
+  "answer": "I'm familiar with Copilot Studio. I know how it works and what it can do. But I haven't led a company-wide rollout with it, and I want to be clear about that.\n\nMy hands-on experience is in the work around it. AI applications, document search, APIs, sign-in, testing, and support.\n\nA Copilot Studio agent needs those same pieces. So I'd be learning the platform in more depth, with the hard parts already familiar."
+ }
+]

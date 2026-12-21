@@ -85,6 +85,12 @@
                             <button id="startMyContext">Start hidden context</button>
                             <button id="stopMyContext">Stop context</button>
                         </div>
+                        <div class="recording-panel">
+                            <label for="myMicSelect">Record the meeting (my microphone + the others)</label>
+                            <select id="myMicSelect" class="audio-select" title="My microphone"></select>
+                            <button id="toggleRecording" class="primary">Record meeting</button>
+                            <p id="recordingStatus" role="status">Not recording.</p>
+                        </div>
                         <details class="debug-audio">
                             <summary>Debug</summary>
                             <div class="audio-meter" title="Selected input signal">
@@ -287,7 +293,10 @@
                     </label>
                     <div class="guardrails-foot">
                         <small>After a round, add a short record of it here (what they asked, what you told them). Duplicate this interview for the next round to carry it over. Takes about 20 seconds.</small>
-                        <button id="summarizeSession" type="button">Add last session summary</button>
+                        <select id="summarySession" title="The session to summarize" aria-label="Session to summarize">
+                            <option value="">Last session</option>
+                        </select>
+                        <button id="summarizeSession" type="button">Add session summary</button>
                     </div>
                     <div id="summaryStatus" class="analysis-status" hidden></div>
                 </div>

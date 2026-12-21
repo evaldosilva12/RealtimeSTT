@@ -8,6 +8,7 @@ interview_copilot.sqlite3-*
 interview_runtime.sqlite3
 interview_runtime.sqlite3-*
 tmp/
+recordings/
 *.log
 *.tmp
 *.tmp-*

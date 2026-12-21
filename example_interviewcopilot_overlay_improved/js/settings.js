@@ -22,6 +22,7 @@ const additionalInstructions = document.getElementById("additionalInstructions")
 const preparedAnswers = document.getElementById("preparedAnswers");
 const generalPreparedAnswers = document.getElementById("generalPreparedAnswers");
 const summarizeSession = document.getElementById("summarizeSession");
+const summarySession = document.getElementById("summarySession");
 const summaryStatus = document.getElementById("summaryStatus");
 const profileStatus = document.getElementById("profileStatus");
 const newProfile = document.getElementById("newProfile");
@@ -106,6 +107,7 @@ export function initSettings() {
     openSettings.addEventListener("click", () => {
         dialog.showModal();
         updateReadiness();
+        sendJson({ type: "session.list" });
     });
     for (const element of Object.values(profileFields)) {
         element.addEventListener("input", updateReadiness);
@@ -145,8 +147,8 @@ export function initSettings() {
     insertGuardrailsTemplate.addEventListener("click", () => addGuardrails(GUARDRAILS_TEMPLATE));
     summarizeSession.addEventListener("click", () => {
         summarizeSession.disabled = true;
-        setSummaryStatus("Summarizing the last session... this takes about 20 seconds.");
-        if (!sendJson({ type: "session.summarize" })) {
+        setSummaryStatus("Summarizing that session... this takes about 20 seconds.");
+        if (!sendJson({ type: "session.summarize", session_id: summarySession.value })) {
             summarizeSession.disabled = false;
             setSummaryStatus("Not connected to the server.", true);
         }
@@ -328,7 +330,31 @@ export function handleAnalysisEvent(event) {
     }
 }
 
+// The sessions that can be summarized, newest first. The last one is not always the right one:
+// another interview, or a test, may have come after the round this interview needs.
+function renderSummarySessions(sessions) {
+    const chosen = summarySession.value;
+    summarySession.replaceChildren(...sessions.map((session, index) => {
+        const option = document.createElement("option");
+        option.value = session.id;
+        const when = new Date(session.started_at * 1000).toLocaleString([], {
+            month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+        });
+        const answers = `${session.answers} answer${session.answers === 1 ? "" : "s"}`;
+        option.textContent = `${when} - ${session.minutes} min, ${answers} - ${session.preview}`;
+        option.selected = chosen ? session.id === chosen : index === 0;
+        return option;
+    }));
+    if (!sessions.length) {
+        summarySession.add(new Option("No session with answers yet", ""));
+    }
+}
+
 export function handleSummaryEvent(event) {
+    if (event.type === "session.summary.sessions") {
+        renderSummarySessions(event.sessions || []);
+        return;
+    }
     if (event.type === "session.summary.started") {
         summarizeSession.disabled = true;
         return;

@@ -20,6 +20,7 @@
       "!interview_runtime.sqlite3*",
       "!realtimesst.log",
       "!tmp/**",
+      "!recordings/**",
       "!__pycache__/**"
     ],
     "win": {

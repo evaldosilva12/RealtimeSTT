@@ -79,6 +79,13 @@ def test_markers() -> None:
     assert stream.feed("[[about-") == "" and stream.feed("yourself]]").startswith("I have fifteen years")
 
 
+def test_shared_words() -> None:
+    answer = "We agreed it was a good time for me to move on after the two-year project ended in September."
+    assert ab.shared_words("After the project ended, we agreed it was time to move on.", answer) > 0.9
+    assert ab.shared_words("I enjoy building tools for people and solving problems.", answer) < 0.3
+    assert ab.shared_words("", answer) == 0.0
+
+
 def test_search() -> None:
     index = ab.AnswerIndex(ab.validate_entries(BANK))
     first = lambda text: [option["id"] for option in ab.pick_options(index.search(text))]  # noqa: E731

@@ -9,12 +9,14 @@ import {
 import {
     listAudioInputs,
     startMyHiddenContext,
+    startMyVoice,
     startScreenAudio,
     startSelectedAudioInput,
     stopMyHiddenContext,
+    stopMyVoice,
     stopOthersAudio,
 } from "./audio.js";
-import { connectSocket } from "./socket.js";
+import { connectSocket, sendJson } from "./socket.js";
 import { state } from "./state.js";
 import {
     initSettings,
@@ -43,6 +45,8 @@ const debugRawPeak = document.getElementById("debugRawPeak");
 const debugResampledPeak = document.getElementById("debugResampledPeak");
 const debugSocket = document.getElementById("debugSocket");
 
+let recording = false;
+
 function setPill(element, text, mode = "") {
     element.textContent = text;
     element.className = `status-pill ${mode}`.trim();
@@ -60,6 +64,14 @@ function handleEvent(event) {
             event.status === "connected" ? "status-ok" : "status-warn",
         );
         debugSocket.textContent = event.status;
+        if (recording) {
+            if (event.status === "connected") {
+                // Also restarts the recording when the server was restarted.
+                sendJson({ type: "recording.start" });
+            } else {
+                renderRecordingText("Connection lost: NOT recording. Reconnecting...", "warn");
+            }
+        }
         return;
     }
 
@@ -143,6 +155,11 @@ function handleEvent(event) {
         return;
     }
 
+    if (event.type === "recording.status") {
+        renderRecording(event);
+        return;
+    }
+
     if (event.type === "audio.debug") {
         debugRawPeak.textContent = String(event.raw_peak || 0);
         debugResampledPeak.textContent = String(event.resampled_peak || 0);
@@ -158,6 +175,30 @@ function handleEvent(event) {
     if (event.type === "context.notes.current") {
         renderNotes(event.notes);
     }
+}
+
+function renderRecordingText(text, mode = "") {
+    const status = document.getElementById("recordingStatus");
+    status.textContent = text;
+    status.className = mode;
+    document.querySelector(".audio-menu > summary").classList.toggle("recording", recording);
+    document.getElementById("toggleRecording").textContent = recording ? "Stop recording" : "Record meeting";
+}
+
+function renderRecording(event) {
+    if (!event.active) {
+        renderRecordingText(recording ? "The server is not recording." : "Not recording.", recording ? "warn" : "");
+        return;
+    }
+    const clock = new Date(event.elapsed * 1000).toISOString().slice(11, 19);
+    const side = (name, label) => {
+        if (!event.receiving[name]) {
+            return `${label}: NO AUDIO`;
+        }
+        return `${label}: ${Math.round(event.peaks[name] / 327.68)}%`;
+    };
+    const missing = !event.receiving.me || !event.receiving.them;
+    renderRecordingText(`REC ${clock} | ${side("me", "Me")} | ${side("them", "Others")}`, missing ? "warn" : "ok");
 }
 
 function initActions() {
@@ -193,6 +234,7 @@ function initActions() {
 
 function initAudioControls() {
     const audioInputSelect = document.getElementById("audioInputSelect");
+    const myMicSelect = document.getElementById("myMicSelect");
     const refreshInputs = document.getElementById("refreshAudioInputs");
     const startOthers = document.getElementById("startOthersAudio");
     const startScreen = document.getElementById("startScreenAudio");
@@ -208,6 +250,12 @@ function initAudioControls() {
             option.value = device.deviceId;
             option.textContent = device.label || `Audio input ${audioInputSelect.length + 1}`;
             audioInputSelect.appendChild(option);
+        }
+
+        const savedMic = localStorage.getItem("myMicId");
+        myMicSelect.innerHTML = audioInputSelect.innerHTML;
+        if ([...myMicSelect.options].some((option) => option.value === savedMic)) {
+            myMicSelect.value = savedMic;
         }
 
         const preferred = [...audioInputSelect.options].find((option) =>
@@ -262,6 +310,40 @@ function initAudioControls() {
         }
     });
     stopOthers.addEventListener("click", () => stopOthersAudio((status) => setPill(sttStatus, status, "status-warn")));
+    myMicSelect.addEventListener("change", async () => {
+        localStorage.setItem("myMicId", myMicSelect.value);
+        if (recording) {
+            try {
+                await stopMyVoice();
+                await startMyVoice(myMicSelect.value);
+            } catch (error) {
+                renderRecordingText(`Microphone: ${error.message}`, "warn");
+            }
+        }
+    });
+    document.getElementById("toggleRecording").addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            if (recording) {
+                recording = false;
+                await stopMyVoice();
+                sendJson({ type: "recording.stop" });
+                renderRecordingText("Not recording.");
+            } else {
+                await startMyVoice(myMicSelect.value);
+                recording = true;
+                renderRecordingText("Starting...");
+                if (!sendJson({ type: "recording.start" })) {
+                    renderRecordingText("No connection to the server: NOT recording yet.", "warn");
+                }
+            }
+        } catch (error) {
+            renderRecordingText(`Microphone: ${error.message}`, "warn");
+        } finally {
+            button.disabled = false;
+        }
+    });
     startMine.addEventListener("click", () => startMyHiddenContext((status) => setPill(llmStatus, status, "status-ok")));
     stopMine.addEventListener("click", () => stopMyHiddenContext((status) => setPill(llmStatus, status, "status-warn")));
     refreshAudioInputs().catch(() => {});

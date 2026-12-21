@@ -1,0 +1,347 @@
+[
+ {
+  "id": "contribution-at-chandos",
+  "title": "How I See Myself Contributing",
+  "category": "Career Background",
+  "question": "How do you see yourself contributing here?",
+  "variants": [
+   "How do you see yourself working here?",
+   "Where do you see yourself fitting in at Chandos?",
+   "How do you picture yourself in this role?",
+   "What would your contribution look like?"
+  ],
+  "answer": "I see myself as the person between the people doing the work and the technology.\n\nDay to day, that means sitting with teams to understand how they work, and running training. And when someone has an idea, I help turn it into something they can really use.\n\nOn the program side, I'd take over the follow-up, the training, and the first-line questions, so it doesn't all depend on one person.\n\nWith IT, I'd bring clear requests early, not surprises.\n\nAnd because I can build a small prototype myself, we can test an idea quickly before we invest in it.\n\nA year from now, I'd like AI to be a normal part of the work in every office."
+ },
+ {
+  "id": "real-training-session",
+  "title": "A Real Training Session at 908",
+  "category": "Training & Field Enablement",
+  "question": "Tell me about a real training session you ran at 908.",
+  "variants": [
+   "Give me an example of a workshop you delivered.",
+   "Who was in the room and what did you teach?",
+   "What did your AI training actually look like?"
+  ],
+  "answer": "One I remember well was a session for the office team at 908: project coordinators, estimators, and admin staff. About ten people, with very different comfort levels.\n\nI didn't start with slides. I asked each person to bring one task they did every week. Then we worked on those live: summarizing a long spec, drafting a client email, pulling items out of a document.\n\nI also showed one example where the AI was wrong, so they'd learn to check.\n\nAfter that session, people started coming to me with their own ideas. Some of our automations started from those conversations."
+ },
+ {
+  "id": "resistance-real-example",
+  "title": "A Real Case of Resistance",
+  "category": "Training & Field Enablement",
+  "question": "Give me a real example of someone who resisted AI and how you handled it.",
+  "variants": [
+   "Tell me about a time someone pushed back on a tool you introduced.",
+   "Have you turned a skeptic around?",
+   "Tell me about a difficult person during an AI rollout."
+  ],
+  "answer": "Yes. At 908, we had a senior estimator who had done takeoffs by hand for many years. When we started the blueprint project, he told me AI would never read a drawing the way he does.\n\nI didn't argue. I asked him to show me how he did it. And honestly, he was right about a lot of it. His checks became part of our validation step.\n\nThen I asked him to review the AI results. He liked being the one who checks the machine. After that, he was one of our best testers."
+ },
+ {
+  "id": "disagreement-example",
+  "title": "A Disagreement at Work",
+  "category": "Behavioural Questions",
+  "question": "Tell me about a time you disagreed with someone you worked with.",
+  "variants": [
+   "Tell me about a conflict at work and how you handled it.",
+   "Have you ever pushed back on a manager or a client?",
+   "Describe a time you had to say no to someone senior."
+  ],
+  "answer": "On the blueprint project at 908, one of the owners wanted to put the tool in front of the team quickly. The first demos looked good, and he was excited.\n\nI disagreed. Our tests showed the results weren't reliable enough on complex drawings. I thought a bad first experience would make people stop trusting it.\n\nI didn't just say no. I showed him a few real examples where it failed, and I proposed a smaller first step with human review.\n\nHe agreed, and we released it that way. In the end, we both wanted the same thing."
+ },
+ {
+  "id": "weakness",
+  "title": "A Weakness",
+  "category": "Behavioural Questions",
+  "question": "What is a weakness of yours?",
+  "variants": [
+   "What is your biggest weakness?",
+   "What would your last manager say you need to improve?",
+   "What are you working on improving?"
+  ],
+  "answer": "I can be too optimistic about how fast something can be done, especially with new technology.\n\nThe blueprint project taught me that. I thought AI would handle the drawings much sooner than it did, and I had to go back and reset expectations.\n\nNow I test the hardest part first, before I promise a date. And I give a range, not a single number.\n\nI still get excited about new ideas. I just test them earlier now."
+ },
+ {
+  "id": "sql-and-languages",
+  "title": "SQL & Programming Languages",
+  "category": "Professional Experience",
+  "question": "How strong is your SQL, and what languages do you code in?",
+  "variants": [
+   "What languages do you code in day to day?",
+   "How technical are you really?",
+   "Do you still write code?"
+  ],
+  "answer": "My SQL is solid. I designed the database for the custom ERP in MySQL, and I still write queries when I need to check data or build a report.\n\nFor code, most of my work was PHP with Laravel, plus JavaScript on the front end.\n\nIn the last few years, I've written less code myself and done more design, integration, and low-code work in tools like Power Automate and n8n. When I need a quick prototype, I also use AI coding assistants.\n\nSo I can read code, talk to developers, and build something small when it helps."
+ },
+ {
+  "id": "access-control-908",
+  "title": "Access Control & Privacy at 908",
+  "category": "Governance & Security",
+  "question": "How did you handle access control and privacy in the AI tools you built at 908?",
+  "variants": [
+   "Who could see what in your internal search tool?",
+   "How did you protect client data in your AI projects?",
+   "Give me a real example of how you handled data privacy."
+  ],
+  "answer": "A good example is the internal search tool. The risk was simple: someone asks a question and gets an answer from a document they shouldn't see.\n\nSo the tool only searched folders that were approved for it. We kept HR and financial documents out of it completely.\n\nClient documents went through our Azure OpenAI setup, never through personal accounts.\n\nAnd anything that went back to a client or into another system was reviewed by a person first.\n\nIt was a small company, so we kept it simple. At Chandos, I'd build that with IT from the start."
+ },
+ {
+  "id": "azure-experience",
+  "title": "Azure Experience",
+  "category": "Professional Experience",
+  "question": "Have you worked with Azure, like Azure OpenAI or AI Foundry?",
+  "variants": [
+   "Where did you use Azure, and for what?",
+   "Have you deployed models in Azure?",
+   "What Azure services have you used?"
+  ],
+  "answer": "Yes. At 908, we used Azure OpenAI for our document tools.\n\nThe main reason was the data. Client documents stayed in our own Azure subscription, under Microsoft's business terms, and nothing was used for training.\n\nI set up the model deployments, connected them to our backend through the API, and kept an eye on the cost and the rate limits.\n\nI've also tested models in AI Foundry, but I haven't built a full solution there yet. That's something I'd like to go deeper on with your team."
+ },
+ {
+  "id": "graph-powerbi",
+  "title": "Graph API & Power BI",
+  "category": "Professional Experience",
+  "question": "Have you used the Microsoft Graph API or Power BI?",
+  "variants": [
+   "Have you used the Graph API?",
+   "Have you done anything with Power BI?",
+   "How much reporting work have you done?"
+  ],
+  "answer": "Yes, both.\n\nI've used the Graph API to connect automations with Microsoft 365, like SharePoint and Outlook.\n\nAnd I've built some reports in Power BI.\n\nI wouldn't call myself an expert in either one. But I've done real work with both, and I can build on that with your team."
+ },
+ {
+  "id": "production-incident",
+  "title": "Something That Broke in Production",
+  "category": "Behavioural Questions",
+  "question": "Tell me about a time something you built broke in production.",
+  "variants": [
+   "Tell me about an outage or a failure you caused.",
+   "What is the worst bug you shipped?",
+   "Has one of your automations ever failed on real users?"
+  ],
+  "answer": "The one I remember is the project setup automation at 908. It updated the job list and then created the folders on the server.\n\nOne day the folder step failed, because of a permission change on the server. So we had projects on the list with no folders, and nobody noticed for a day or two.\n\nI fixed those by hand first. Then I changed the flow so it checks each step, tries again, and sends an alert when something fails.\n\nSince then, I always ask one question before I build an automation. What happens when step two fails?"
+ },
+ {
+  "id": "git-version-control",
+  "title": "Git & Version Control",
+  "category": "Professional Experience",
+  "question": "Do you use Git? How do you version what you build?",
+  "variants": [
+   "How do you handle version control?",
+   "Where does your code live?",
+   "How do you track changes to agents and flows?"
+  ],
+  "answer": "Yes, Git for anything with code. The ERP and our backend services were all in Git, with branches and a review before a merge.\n\nLow-code is a bit different. In Power Platform, I'd keep the work in solutions and export them, so there's always a version we can go back to.\n\nI keep prompts and agent instructions in files with a change history too. A small change in a prompt can change the behavior a lot, so I want to know what changed and when."
+ },
+ {
+  "id": "erp-stack",
+  "title": "ERP Technology Stack",
+  "category": "Professional Experience",
+  "question": "What was the custom ERP built on?",
+  "variants": [
+   "What was the stack?",
+   "What technology did you use for the ERP?",
+   "What framework and database did you use?"
+  ],
+  "answer": "It was a web application built with Laravel, which is a PHP framework, and MySQL for the database.\n\nWe picked that stack for two reasons. The client wanted something their own people could maintain, and it let us build one module at a time.\n\nWe started with operations and added the other areas after that, like safety, finance, and equipment."
+ },
+ {
+  "id": "outside-work",
+  "title": "Outside of Work",
+  "category": "Career Background",
+  "question": "What do you do when you are not working?",
+  "variants": [
+   "What do you do outside of work?",
+   "What are your hobbies?",
+   "Tell me something about you that is not on the resume.",
+   "What was TEDx and Startup Weekend about?"
+  ],
+  "answer": "I like bringing people together, mostly around entrepreneurship.\n\nRight now, I do that through the Foundations Networking Group. We get people together to share their experience of building a business, what worked and what didn't.\n\nBefore that, I helped organize TEDx and Startup Weekend, so it's something I've done for years.\n\nI enjoy it because I always learn something from other people's stories."
+ },
+ {
+  "id": "entra-sso",
+  "title": "Entra ID & Single Sign-On",
+  "category": "Professional Experience",
+  "question": "What is your experience with Entra ID and single sign-on?",
+  "variants": [
+   "Have you set up single sign-on for an application?",
+   "Have you worked with app registrations and security groups?",
+   "How did users log in to the tools you built?"
+  ],
+  "answer": "Yes, I've used it. At 908, our internal tools used Microsoft sign-in. People logged in with their work account and didn't need another password.\n\nI registered the apps in Entra ID, set the permissions, and used security groups to control who could open what. For example, only the estimating group could open the blueprint tool.\n\nWhen someone left the company, their access ended with their Microsoft account. That was the main reason we did it.\n\nI haven't managed a large tenant with conditional access policies. That's your team's area, and I'd follow your setup."
+ },
+ {
+  "id": "build-ai-function",
+  "title": "Building a New Team or Department",
+  "category": "Strategy & Roadmap",
+  "question": "Have you helped build a new team or department before?",
+  "variants": [
+   "If this grows into its own AI team, how would you help?",
+   "What experience do you have building something from scratch inside a company?",
+   "How would you support me in growing this into something bigger?",
+   "Have you been part of a new function before?",
+   "If this becomes a department one day, could you help me build it?",
+   "Could you help me build an AI department?",
+   "If we set up a dedicated AI group, what would your part be?"
+  ],
+  "answer": "Yes. At 908, technology started as a small internal department. Over time, it grew and we also began to serve outside clients. I was part of that growth.\n\nSo I know the early stage well. You need a few wins people can see, a simple process for requests, and a clear line on what you don't do. And you need the numbers ready when leadership asks what they're getting.\n\nIf your AI work grows into something bigger, I can help you with that part: the structure, the process, and the reporting.\n\nYou'd keep the direction. I'd make sure the work behind it is solid."
+ },
+ {
+  "id": "why-ai",
+  "title": "What Interests You About AI",
+  "category": "Career Background",
+  "question": "What interests you about AI?",
+  "variants": [
+   "Why AI?",
+   "How did you get into AI in the first place?",
+   "What excites you about AI?",
+   "What do you find interesting about working with AI?",
+   "Where does your interest in AI come from?"
+  ],
+  "answer": "I've used it since ChatGPT first came out. Pretty quickly, I saw it was a super tool.\n\nBut I also saw that very few people really know how to use it. Most try it once or twice, get a weak answer, and stop.\n\nThat's what got me interested. I like sitting with someone and showing them, on their own work, how it can help. When they see it save them an hour, something changes.\n\nI also see some resistance to it, and I understand that. For me, that's a good challenge."
+ },
+ {
+  "id": "next-steps",
+  "title": "Next Steps",
+  "category": "Logistics",
+  "question": "Do you have any questions about next steps?",
+  "variants": [
+   "Anything you want to know about next steps?",
+   "Any questions about the process from here?",
+   "Is there anything you need from us on next steps?",
+   "Before we wrap up, anything about timing?"
+  ],
+  "answer": "Yes, two quick ones.\n\nWhat does the rest of the process look like from here? And when are you hoping to have someone start?\n\nOn my side, I'm available right away."
+ },
+ {
+  "id": "questions-for-both",
+  "title": "Questions for Vince and Kevin Together",
+  "category": "Questions for Vince",
+  "question": "What questions do you have for us?",
+  "variants": [
+   "Any questions for the two of us?",
+   "Do you have questions for either of us?",
+   "What would you like to ask us?",
+   "We have a few minutes left for your questions."
+  ],
+  "answer": "Yes, a few.\n\n1. A year from now, what would make you both say this hire worked?\n\n2. How do VDC and IT work together on AI today, and where would I fit in?\n\n3. What's holding back Copilot use the most right now?\n\n4. What would you want me to focus on in my first month?\n\n5. And what are the next steps from here?"
+ },
+ {
+  "id": "overview-reaction",
+  "title": "Reaction to the Role Overview",
+  "category": "Career Background",
+  "question": "That's the overview of Chandos and the role. Any thoughts so far?",
+  "variants": [
+   "Does that match what you expected?",
+   "Any reactions to what we described?",
+   "How does that sound to you?",
+   "Is that what you understood about the role?",
+   "Any questions so far before we move on?"
+  ],
+  "answer": "Yes, that matches what I understood.\n\nThe part I like most is that it's about people using the tools, more than the tools themselves. That's the work I enjoy.\n\nAnd I like that VDC and IT are both in this conversation. I'd be working with both of you every week."
+ },
+ {
+  "id": "tried-and-gave-up",
+  "title": "People Who Tried AI and Gave Up",
+  "category": "Training & Field Enablement",
+  "question": "How do you win back someone who tried AI and gave up?",
+  "variants": [
+   "How do you show someone it's useful if they already tried it and stopped?",
+   "What about people who tried Copilot once and never opened it again?",
+   "Most people try it, get a weak answer and stop. What do you do about that?",
+   "How do you get people to give AI a second chance?"
+  ],
+  "answer": "I'd ask what they tried. Most of the time, the tool was fine and the request was too short.\n\nSo I'd sit with them and pick one real task from their week. An email they need to write, or a long document they need to read.\n\nThen we'd do it together. I'd show them how to give it context, and how to ask again when the first answer is weak.\n\nThat usually takes ten minutes. When the result is good on their own work, they come back to it."
+ },
+ {
+  "id": "proudest-project",
+  "title": "Project You Are Most Proud Of",
+  "category": "Professional Experience",
+  "question": "What project are you most proud of?",
+  "variants": [
+   "What was the project you're most proud of at 908?",
+   "What's your biggest accomplishment?",
+   "What work are you proudest of?",
+   "Tell me about your best project."
+  ],
+  "answer": "Probably the automation work at 908. It was a lot of small projects, and together they made a real difference.\n\nWe took away about 500 manual tasks a month. Project setup is the one people remember. It went from 15 or 20 minutes to about one minute.\n\nWhat I'm proud of is that people used it. Nobody had to push them, because it made the work easier.\n\nThat taught me to start with the boring, repeated work. That's where people feel the change first."
+ },
+ {
+  "id": "ai-tools",
+  "title": "AI Tools I Use",
+  "category": "Copilot & Adoption",
+  "question": "What AI tools do you use in your daily work?",
+  "variants": [
+   "Which AI platforms are you familiar with?",
+   "How do you use AI personally?",
+   "What is your AI technology stack?",
+   "What tools and platforms were you working with day to day?",
+   "What is your experience with the Microsoft stack?"
+  ],
+  "answer": "On the Microsoft side, I use Copilot, Power Automate, and SharePoint almost every day. For the tools we built at 908, we used Azure OpenAI, with Entra ID for sign-in.\n\nI also use ChatGPT, Claude, and Gemini. Mostly for research, planning, and development.\n\nAnd I've used n8n, Make, and Zapier to connect AI with business processes.\n\nAt Chandos, I'd stay with the Microsoft tools you already have. Anything new, I'd bring to IT first."
+ },
+ {
+  "id": "first-chatgpt-use",
+  "title": "First Use of ChatGPT",
+  "category": "Career Background",
+  "question": "What was the first thing you used ChatGPT for?",
+  "variants": [
+   "You said you've used it since ChatGPT came out. What did you do with it at first?",
+   "How did you start using AI?",
+   "What was your first real use of AI at work?",
+   "When did it click for you that AI was useful?"
+  ],
+  "answer": "Small things at first. Emails, summaries, and some help with code.\n\nThen I tried it on real work at 908. I gave it a long document, nothing confidential, and asked a few questions about it. It found the answer in seconds. That used to take me half an hour.\n\nThat was the moment for me. After that, I started showing it to the people around me."
+ },
+ {
+  "id": "helped-someone-ai",
+  "title": "Example of Helping Someone See AI's Value",
+  "category": "Training & Field Enablement",
+  "question": "Can you give me an example of someone you helped see that AI was useful?",
+  "variants": [
+   "Tell me about a time you showed someone how AI could help them.",
+   "Who is someone you got to start using AI?",
+   "Give me an example of showing AI on someone's own work.",
+   "Have you turned someone into an AI user?"
+  ],
+  "answer": "Yes. One of our project coordinators at 908 spent a lot of time writing follow-up emails after meetings.\n\nShe had tried ChatGPT once and didn't like the result. So I sat with her for ten minutes. We took her notes from a real meeting and asked for the email, with the right context.\n\nThe draft was close to what she would write. She fixed two lines and sent it.\n\nA week later, she was showing it to someone else on the team."
+ },
+ {
+  "id": "why-super-tool",
+  "title": "Why AI Is a Super Tool",
+  "category": "Career Background",
+  "question": "Why do you call AI a super tool?",
+  "variants": [
+   "What do you mean by super tool?",
+   "What makes AI different from other technology?",
+   "Why do you think AI is such a big deal?",
+   "Is AI really that different from the tools we had before?"
+  ],
+  "answer": "Because one tool helps with so many kinds of work. Writing, reading long documents, planning, checking numbers, even code.\n\nBefore, you needed a different piece of software for each of those. And someone had to build it.\n\nNow a person can describe what they need in plain words and get a first version in a minute.\n\nIt still needs a person to check the result. But I haven't seen another tool with that range."
+ },
+ {
+  "id": "why-few-use-well",
+  "title": "Why Few People Use AI Well",
+  "category": "Training & Field Enablement",
+  "question": "Why do you think so few people know how to use AI well?",
+  "variants": [
+   "Why do most people get weak results from AI?",
+   "What are people getting wrong when they use AI?",
+   "Why isn't AI use higher if the tools are already there?",
+   "What's the gap between having the tool and using it well?"
+  ],
+  "answer": "I think most people use it like a search engine. They type a few words and expect a perfect answer.\n\nIt works better when you treat it like a new colleague. You explain the situation, say what you need, and give an example.\n\nNobody taught people that. They got the tool and no time to learn it.\n\nSo the first answer is weak, and they decide it doesn't work. A short session on their own work usually fixes that."
+ },
+ {
+  "id": "resistance-causes",
+  "title": "Where Resistance to AI Comes From",
+  "category": "Training & Field Enablement",
+  "question": "Where do you think the resistance to AI comes from?",
+  "variants": [
+   "Why do people resist AI?",
+   "What's behind the resistance you've seen?",
+   "Why are some people against using AI?",
+   "What are people afraid of with AI?"
+  ],
+  "answer": "A few places. Some people worry about their job. Some tried it, got a bad answer, and lost trust. And some are just busy and don't want one more thing to learn.\n\nI think all three are fair.\n\nSo I don't try to convince anyone with a presentation. I ask what takes too much of their time, and I show it on that.\n\nWhen it helps with something real, most of the worry goes away."
+ }
+]

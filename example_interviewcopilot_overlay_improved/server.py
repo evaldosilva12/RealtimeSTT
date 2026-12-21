@@ -14,6 +14,7 @@ from actions import ActionService
 from answer_bank import validate_entries
 from config import settings
 from llm_service import LLMService
+from meeting_recorder import MeetingRecorder
 from storage import Storage
 from stt_service import STTService
 
@@ -29,6 +30,7 @@ storage = Storage(settings.db_path)
 storage.create_session(session_id)
 storage.ensure_default_interview_profile()
 llm_service = LLMService()
+meeting_recorder = MeetingRecorder(settings.recordings_dir)
 stt_service: STTService | None = None
 action_service: ActionService | None = None
 
@@ -126,10 +128,15 @@ async def handle_json(message: dict[str, Any]) -> None:
         await emit({"type": "profile.analysis.completed", **result})
         return
 
+    if message_type == "session.list":
+        await emit({"type": "session.summary.sessions", "sessions": storage.answered_sessions()})
+        return
+
     if message_type == "session.summarize":
-        # The running session when it has answers; otherwise the last one that does (after a restart).
-        target_id = session_id
-        if not storage.session_completed_actions(session_id):
+        # The session that was chosen in the list. Without one: the running session when it has
+        # answers; otherwise the last one that does (after a restart).
+        target_id = str(message.get("session_id") or "") or session_id
+        if not storage.session_completed_actions(target_id):
             latest = storage.latest_answered_session()
             target_id = latest["id"] if latest else ""
         profile = storage.get_active_interview_profile()
@@ -174,6 +181,14 @@ async def handle_json(message: dict[str, Any]) -> None:
 
     if message_type == "transcript.delete":
         await delete_transcript(message)
+        return
+
+    if message_type in ("recording.start", "recording.stop"):
+        if message_type == "recording.start":
+            meeting_recorder.start()
+        else:
+            meeting_recorder.stop()
+        await emit(meeting_recorder.status())
         return
 
     if message_type == "context.my_note":
@@ -430,6 +445,13 @@ async def keep_cache_warm() -> None:
             await action_service.warm_cache()
 
 
+async def report_recording() -> None:
+    while True:
+        await asyncio.sleep(1)
+        if meeting_recorder.active:
+            await emit(meeting_recorder.status())
+
+
 async def emit_notes() -> None:
     profile = storage.get_active_interview_profile()
     await emit(
@@ -477,6 +499,7 @@ async def websocket_handler(websocket, path=None) -> None:
         async for message in websocket:
             try:
                 if isinstance(message, bytes):
+                    meeting_recorder.feed(message)
                     if stt_service:
                         stt_service.feed_audio_message(message)
                     continue
@@ -509,6 +532,7 @@ async def main() -> None:
     # max_size: an imported answer bank arrives as one message.
     async with websockets.serve(websocket_handler, settings.host, settings.ws_port, max_size=8 * 2**20):
         warm_cache()
+        run_in_background(report_recording())
         await keep_cache_warm()
 
 
