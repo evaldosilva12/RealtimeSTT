@@ -1,4 +1,4 @@
-const { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, session } = require("electron");
+const { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, screen, session } = require("electron");
 const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
@@ -15,6 +15,11 @@ let passThrough = false;
 let overlayLocked = false;
 let overlayOpacity = 1;
 let failedShortcuts = [];
+// The overlay grows downward while a long speech is on screen (see syncWindowHeight in overlay.js).
+// Base height is the height the user chose; the extra is added below it and taken away again.
+const OVERLAY_MIN_HEIGHT = 240;
+let overlayBaseHeight = 0;
+let overlayExtraHeight = 0;
 
 // Global shortcuts that drive the overlay without touching the mouse (they also work in pass-through mode).
 const OVERLAY_COMMAND_SHORTCUTS = [
@@ -53,7 +58,8 @@ function broadcast(channel, payload) {
 }
 
 function startBackend() {
-  if (backendProcess) {
+  // INTERVIEW_COPILOT_NO_BACKEND=1: the server is started by hand, for example tests/simulate_interview.py.
+  if (backendProcess || process.env.INTERVIEW_COPILOT_NO_BACKEND) {
     return;
   }
 
@@ -121,13 +127,17 @@ function createControlWindow() {
 }
 
 function createOverlayWindow() {
+  // Tall by default: it sits on top of the meeting, and the answer needs the room.
+  const workArea = screen.getPrimaryDisplay().workArea;
+  overlayBaseHeight = Math.max(OVERLAY_MIN_HEIGHT, Math.min(720, workArea.height - 220));
+  overlayExtraHeight = 0;
   overlayWindow = new BrowserWindow({
     width: 780,
-    height: 520,
+    height: overlayBaseHeight,
     minWidth: 420,
-    minHeight: 240,
-    x: 80,
-    y: 80,
+    minHeight: OVERLAY_MIN_HEIGHT,
+    x: workArea.x + 80,
+    y: workArea.y + 40,
     title: "Interview Copilot Overlay",
     frame: false,
     transparent: true,
@@ -145,6 +155,10 @@ function createOverlayWindow() {
 
   overlayWindow.setAlwaysOnTop(true, "screen-saver");
   overlayWindow.loadFile(path.join(APP_DIR, "overlay.html"));
+  // Only a resize by the user: it sets the height the window goes back to.
+  overlayWindow.on("will-resize", (_event, newBounds) => {
+    overlayBaseHeight = Math.max(OVERLAY_MIN_HEIGHT, newBounds.height - overlayExtraHeight);
+  });
   overlayWindow.on("move", positionPassControlWindow);
   overlayWindow.on("resize", positionPassControlWindow);
   overlayWindow.on("show", updatePassControlVisibility);
@@ -153,6 +167,24 @@ function createOverlayWindow() {
     overlayWindow = null;
     updatePassControlVisibility();
   });
+}
+
+function setOverlayExtraHeight(value) {
+  if (!overlayWindow || overlayWindow.isDestroyed()) {
+    return { granted: 0, baseHeight: overlayBaseHeight };
+  }
+  const bounds = overlayWindow.getBounds();
+  const workArea = screen.getDisplayMatching(bounds).workArea;
+  // Never past the bottom of the screen: the rest of the speech scrolls inside the overlay.
+  const room = Math.max(0, workArea.y + workArea.height - bounds.y - overlayBaseHeight);
+  const wanted = Math.max(0, Math.round(Number(value) || 0));
+  const granted = Math.min(wanted, room);
+  if (granted !== overlayExtraHeight) {
+    overlayExtraHeight = granted;
+    // Only the height: the position is not sent back, so it cannot drift on a scaled display.
+    overlayWindow.setBounds({ height: overlayBaseHeight + granted });
+  }
+  return { granted, baseHeight: overlayBaseHeight };
 }
 
 function createPassControlWindow() {
@@ -323,6 +355,7 @@ ipcMain.handle("overlay:toggle", () => toggleOverlay());
 ipcMain.handle("overlay:toggle-pass-through", () => setPassThrough(!passThrough));
 ipcMain.handle("overlay:toggle-lock", () => setOverlayLocked(!overlayLocked));
 ipcMain.handle("overlay:set-opacity", (_event, opacity) => setOverlayOpacity(opacity));
+ipcMain.handle("overlay:set-extra-height", (_event, height) => setOverlayExtraHeight(height));
 ipcMain.handle("overlay:get-state", () => ({
   passThrough,
   locked: overlayLocked,

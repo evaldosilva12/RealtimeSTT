@@ -16,7 +16,7 @@ from typing import Any
 from answer_bank import AnswerIndex, MarkerStream, expand_markers, pick_options, shared_words
 from config import settings
 from llm_service import LLMRequestError, LLMService
-from prompt_builder import build_system, build_user, prepared_answers_text
+from prompt_builder import CommentTagStream, build_system, build_user, prepared_answers_text, split_comment
 from storage import Storage
 
 
@@ -334,17 +334,24 @@ class ActionService:
             # the marker is replaced by the stored text before anything reaches the screen.
             bank = self.bank_index().by_id if context_inspector.get("answer_bank", {}).get("entries") else {}
             markers = MarkerStream(bank)
+            tag = CommentTagStream()
 
             async def on_delta(delta: str) -> None:
                 nonlocal first_delta_seen
                 self._ensure_live(action_id)
                 first_delta_seen = True
                 shown = markers.feed(delta) if bank else delta
+                was_decided = tag.decided
+                shown = tag.feed(shown) if shown else ""
+                if tag.is_comment and not was_decided:
+                    await self.emit({"type": "action.kind", "action_id": action_id, "kind": "comment"})
                 if shown:
                     await self.emit({"type": "action.delta", "action_id": action_id, "delta": shown})
 
             def on_retry() -> None:
+                nonlocal tag
                 markers.raw = markers.shown = ""
+                tag = CommentTagStream()
 
             model = settings.openai_improve_model if action_type == "improve_answer" else settings.openai_text_model
             notice_task = asyncio.create_task(
@@ -364,7 +371,8 @@ class ActionService:
             finally:
                 notice_task.cancel()
             response, bank_ids = result["text"], result["bank_ids"]
-            if bank and not bank_ids and action_type in ("answer_as_me", "answer_last_n") and not payload.get("continuation"):
+            response, is_comment = split_comment(response)
+            if bank and not bank_ids and not is_comment and action_type in ("answer_as_me", "answer_last_n") and not payload.get("continuation"):
                 retold = self._retold_entry(session_id, source_text, response)
                 if retold:
                     logging.info("answer bank: the model retold %s; showing the stored text", retold["id"])
@@ -378,6 +386,7 @@ class ActionService:
                     "action_id": action_id,
                     "response": response,
                     "bank_ids": bank_ids,
+                    "kind": "comment" if is_comment else "answer",
                     "model_info": {
                         "provider": result["provider"],
                         "provider_label": result["provider_label"],
@@ -684,6 +693,7 @@ class ActionService:
             bank_used,
             bool(bank_entries),
             continuation=bool(payload.get("continuation")),
+            allow_comment=not payload.get("auto"),
         )
         messages = [
             {"role": "system", "content": system_text},

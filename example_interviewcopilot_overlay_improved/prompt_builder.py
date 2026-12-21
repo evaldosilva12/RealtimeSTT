@@ -64,7 +64,7 @@ You are a real-time interview copilot. You write exactly what the candidate will
 - If the selected text is cut off or is not a question, use the interview so far to find the question that is still waiting for an answer.
 - A follow-up ("tell me more about that", "why?", "what happened next?", "how did you do it?") refers to my last suggested answer. Continue that same story with new detail from the resume. Do not start a different story.
 - Stay consistent with everything I already said in the interview: same employers, same dates, same numbers, same facts. Never contradict an earlier suggested answer.
-- If nobody has asked anything yet, do not invent a question or answer one that was not asked. This includes small talk fillers ("great", "interesting", "thanks"), lead-ins ("let's start with the basics", "I have a few questions"), a topic announced without its question ("we care a lot about SOC 2"), and the other person giving context or telling a story. Reply only with: (No question yet. Keep listening.) Exception: a greeting, "how are you", or a check that expects a reply ("does that sound good?", "is that correct?", "can you hear me?", "any questions so far?") is a real question. Answer it in one short sentence. This also holds when the check comes at the end of a long explanation, such as the plan for the call: the check is the question, so reply to it (for example, agree and say I am ready).
+- If nobody has asked anything yet, do not invent a question or answer one that was not asked. This includes small talk fillers ("great", "interesting", "thanks"), lead-ins ("let's start with the basics", "I have a few questions"), a topic announced without its question ("we care a lot about SOC 2"), and the other person giving context or telling a story. Reply only with: (No question yet. Keep listening.) When <task> asks for a comment in that case, follow the task. Exception: a greeting, "how are you", or a check that expects a reply ("does that sound good?", "is that correct?", "can you hear me?", "any questions so far?") is a real question. Answer it in one short sentence. This also holds when the check comes at the end of a long explanation, such as the plan for the call: the check is the question, so reply to it (for example, agree and say I am ready).
 - <previous_interview_context> is what happened in earlier rounds with this company: what they asked and what I told them. Stay consistent with it (same numbers, dates and reasons). The person I am talking to now may not have been there, so answer in full and do not say "as I said before" unless they mention the earlier round.
 - <interview_notes> are my private notes about this interview (what I already told them, who is who). Use them for continuity. Never read them out.
 - Do not repeat myself across the interview. Before writing, read my earlier suggested answers and notice which facts, examples, themes and phrases I already used. Something I already said in two answers is used up: leave it out, unless the new question asks directly about it. When it does ask, add something new: a detail I have not said yet, or the same kind of experience at a different employer or outside work. Prefer resume facts that I have not used yet in this interview.
@@ -197,7 +197,54 @@ CONTINUATION_TASK = (
     "the same question in other words, or a remark), reply only with: (No question yet. Keep listening.)"
 )
 
+# Added to the task when I asked for the answer myself (a click, the Answer button or a shortcut).
+# An automatic draft keeps the plain "no question yet" reply.
+COMMENT_TAG = "(Comment)"
+COMMENT_NOTE = (
+    "I asked for this myself, so I want something to say now. First look for a question: in the selected "
+    "text, or one in the interview so far that is still waiting for my answer. If there is one, answer it as "
+    "usual. If there is none because the interviewer is explaining, giving context, describing the company or "
+    "the role, or telling a story, do not reply with (No question yet. Keep listening.). Write a short comment "
+    "I can say when they pause, and start it with the tag (Comment). The comment is 2 or 3 short sentences, "
+    "25 to 55 words. React to one specific thing they just said, in my own words. Then connect it to one real "
+    "fact about me that fits, or say why it matters to me for this role. Do not retell what they said, do not "
+    "praise them or the company in general words, and do not start a long story. When it is natural, end with "
+    "one short question about what they said. Never write a [[marker]] in a comment. Only when the selected "
+    "text is nothing but a filler (\"okay\", \"thanks\", \"yeah\", \"one second\"), reply with "
+    "(No question yet. Keep listening.)"
+)
+
 QUICK_NOTE = "Quick mode: at most 90 words, 1-2 short paragraphs, only the strongest evidence."
+COMMENT_ACTIONS = {"answer_as_me", "answer_last_n"}
+
+
+def split_comment(text: str) -> tuple[str, bool]:
+    """Take the (Comment) tag off the start of a reply. Returns (text, whether it had the tag)."""
+    stripped = text.lstrip()
+    if stripped[: len(COMMENT_TAG)].lower() == COMMENT_TAG.lower():
+        return stripped[len(COMMENT_TAG):].lstrip(" :-\n"), True
+    return text, False
+
+
+class CommentTagStream:
+    """Streamed text with the (Comment) tag taken off. Text is held back only while it may still
+    be the tag, which is the first few characters of a reply."""
+
+    def __init__(self) -> None:
+        self.held = ""
+        self.decided = False
+        self.is_comment = False
+
+    def feed(self, delta: str) -> str:
+        if self.decided:
+            return delta
+        self.held += delta
+        start = self.held.lstrip().lower()
+        if len(start) <= len(COMMENT_TAG) and COMMENT_TAG.lower().startswith(start):
+            return ""  # also holds the spaces right after the tag
+        self.decided = True
+        text, self.is_comment = split_comment(self.held)
+        return text
 
 
 ANSWER_LINE_PREFIX = "Me (suggested answer):"  # written by actions.py in the interview log
@@ -349,6 +396,7 @@ def build_user(
     bank_used: list[str] | None = None,
     has_bank: bool = False,
     continuation: bool = False,
+    allow_comment: bool = False,
 ) -> str:
     """Only what changes per click.
 
@@ -377,6 +425,8 @@ def build_user(
         parts.append(_field("bank_candidates", bank_candidates_text(bank_candidates or [])))
     parts.append(_field("selected_text", selected_text or "(none)"))
     task = CONTINUATION_TASK if continuation else TASKS.get(action_type, "Write a short, useful reply I can say.")
+    if allow_comment and not continuation and action_type in COMMENT_ACTIONS:
+        task = f"{task}\n{COMMENT_NOTE}"
     parts.append(_field("task", task))
     style = STYLES.get(response_style, STYLES["Natural"])
     if interview_type in LISTENER_NOTES:

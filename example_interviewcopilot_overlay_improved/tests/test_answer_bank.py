@@ -101,6 +101,62 @@ def test_search() -> None:
         print("  (local embedding model not available: semantic checks skipped)")
 
 
+def test_long_speech() -> None:
+    words = [f"w{number}" for number in range(100)]
+    windows = ab.split_windows(" ".join(words))
+    assert windows[0].split() == words[:24] and windows[1].split()[0] == "w12"
+    assert windows[-1].split()[-1] == "w99" and all(len(window.split()) <= 24 for window in windows)
+    # The speech goes on: the windows that were complete do not change.
+    assert ab.split_windows(" ".join(words + ["more", "words"]))[: len(windows) - 1] == windows[:-1]
+    assert ab.split_windows("a short piece") == ["a short piece"]
+    long_text = " ".join(f"word{number}" for number in range(400))
+    recent = ab.recent_speech(long_text)
+    assert len(recent) <= ab.MAX_QUERY_CHARS and long_text.endswith(recent)
+    assert (400 - len(recent.split())) % ab.WINDOW_STEP == 0
+    assert ab.recent_speech("short") == "short"
+
+    # A question at the end of a long speech with no punctuation is found, the small talk before it is not.
+    index = ab.AnswerIndex(ab.validate_entries(BANK))
+    talk = " ".join(["so we have an office there too and I travel a lot down to the other city you know"] * 6)
+    ids = [option["id"] for option in ab.pick_options(index.search(f"{talk} so why did you leave 908 engineering"))]
+    assert ids[:1] == ["leaving-908"], ids
+
+
+def test_option_filter() -> None:
+    steady = ab.OptionFilter()
+    weak = {"id": "weak", "score": 0.6, "via": "semantic"}
+    strong = {"id": "strong", "score": 0.7, "via": "both"}
+    ids = lambda options: [option["id"] for option in options]  # noqa: E731
+    assert ids(steady.filter("u1", [weak, strong], False, 10.0)) == ["strong"]  # a strong match shows at once
+    assert ids(steady.filter("u1", [weak, strong], False, 11.0)) == ["strong"]
+    assert ids(steady.filter("u1", [strong], False, 11.5)) == ["strong"]  # the weak one flashed by: never shown
+    assert ids(steady.filter("u1", [weak, strong], False, 12.0)) == ["strong"]  # back: counted from now
+    assert ids(steady.filter("u1", [weak, strong], False, 14.6)) == ["weak", "strong"]  # it stayed: shown
+    assert ids(steady.filter("u2", [weak], False, 15.0)) == []  # new speech starts over
+    assert ids(steady.filter("u2", [weak], True, 15.1)) == ["weak"]  # the end of the speech shows what fits
+
+
+def test_comment() -> None:
+    import prompt_builder as pb
+
+    assert pb.split_comment("(Comment) That fits what I did.") == ("That fits what I did.", True)
+    assert pb.split_comment("(comment)\n\nNice.") == ("Nice.", True)
+    assert pb.split_comment("(No question yet. Keep listening.)") == ("(No question yet. Keep listening.)", False)
+    for raw in ("(Comment) That fits what I did at 908.", "(No question yet. Keep listening.)", "Yes, I did."):
+        final, is_comment = pb.split_comment(raw)
+        for size in (1, 2, 3, 5, 50):
+            stream, shown = pb.CommentTagStream(), ""
+            for start in range(0, len(raw), size):
+                shown += stream.feed(raw[start : start + size])
+                assert "(Com" not in shown and final.startswith(shown), (raw, size, shown)
+            assert shown == final and stream.is_comment == is_comment, (raw, size, shown)
+    asked = pb.build_user("answer_as_me", "we are employee owned", [], [], allow_comment=True)
+    assert pb.COMMENT_TAG in asked
+    assert pb.COMMENT_TAG not in pb.build_user("answer_as_me", "we are employee owned", [], [])  # automatic draft
+    assert pb.COMMENT_TAG not in pb.build_user("ask_question", "x", [], [], allow_comment=True)
+    assert pb.COMMENT_TAG not in pb.build_user("answer_as_me", "x", [], [], allow_comment=True, continuation=True)
+
+
 def test_storage() -> None:
     from storage import Storage
 

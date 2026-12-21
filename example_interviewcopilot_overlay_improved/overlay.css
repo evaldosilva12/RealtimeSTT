@@ -182,10 +182,15 @@ button:hover {
     line-height: 1.35;
 }
 
+/* The transcript has a fixed share of the window, so the answer above keeps its size. It scrolls
+   and stays at its end. overlay.js sets the height in pixels when the window grows. */
 .live-section {
     min-height: 0;
-    max-height: 30vh;
-    overflow: hidden;
+    height: 26vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    -webkit-app-region: no-drag;
 }
 
 .partial-transcript {
@@ -220,25 +225,30 @@ button:hover {
     border-radius: 8px;
     background: var(--panel);
     padding: 5px 9px;
+    cursor: pointer;
+}
+
+.utterance:hover {
+    border-color: var(--accent-strong);
 }
 
 .utterance.live {
     border-color: rgba(93, 200, 255, 0.44);
 }
 
+/* Every speech in full: the last words are the ones being said now. */
 .utterance-text {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
-.utterance.live .utterance-text {
-    color: var(--text);
+/* Speech that already got an answer. */
+.utterance.answered .utterance-text {
+    color: var(--muted);
+    font-size: 12px;
 }
 
 .answer-section {
@@ -253,10 +263,12 @@ button:hover {
 }
 
 /* Prepared answers that fit what the interviewer is saying. Alt+Shift+1..4 opens one. */
+/* One row that is always there, so the answer below never jumps when buttons come and go. */
 .bank-options {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 5px;
+    min-height: 28px;
     -webkit-app-region: no-drag;
 }
 
@@ -266,6 +278,8 @@ button:hover {
 
 .bank-option {
     display: inline-flex;
+    flex: 0 1 auto;
+    min-width: 0;
     align-items: center;
     gap: 6px;
     max-width: 100%;
@@ -292,6 +306,16 @@ button:hover {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* A button that just came on screen, or whose entry just changed. */
+.bank-option.is-new {
+    animation: bank-new 1.6s ease-out;
+}
+
+@keyframes bank-new {
+    0% { background: rgba(93, 200, 255, 0.55); }
+    100% { background: var(--panel-soft); }
 }
 
 .bank-option.is-open {
@@ -349,6 +373,15 @@ button:hover {
 
 .active-response.no-question {
     border-left-color: var(--muted);
+}
+
+/* Nothing was asked: the text is a comment on what they said. */
+.active-response.comment {
+    border-left-color: var(--accent-strong);
+}
+
+.active-response.comment .response-question {
+    color: var(--accent-strong);
 }
 
 .active-response.no-question .response-body {

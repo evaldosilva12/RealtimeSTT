@@ -6,6 +6,7 @@ import {
     sendAction,
     syncAnswerMark,
 } from "./answer.js";
+import { createBankSlots } from "./bank_slots.js";
 import { connectSocket, sendJson } from "./socket.js";
 import {
     buildMergeRequest,
@@ -22,6 +23,7 @@ const sttStatus = document.getElementById("sttStatus");
 const llmStatus = document.getElementById("llmStatus");
 const modeStatus = document.getElementById("modeStatus");
 const timeline = document.getElementById("timeline");
+const liveSection = timeline.parentElement;
 const partial = document.getElementById("partialTranscript");
 const activeResponse = document.getElementById("activeResponse");
 const responseStatus = document.getElementById("responseStatus");
@@ -162,7 +164,8 @@ function pickQuestion(text) {
     const sentences = clean.split(/(?<=[.!?])\s+/);
     const asked = [...sentences].reverse().find((sentence) => sentence.includes("?"));
     const pick = asked || sentences[sentences.length - 1];
-    return pick.length > 160 ? `${pick.slice(0, 157)}...` : pick;
+    // Long speech without punctuation: what matters is how it ends.
+    return pick.length > 160 ? `...${pick.slice(-157)}` : pick;
 }
 
 function questionLabel(event) {
@@ -171,6 +174,17 @@ function questionLabel(event) {
     }
     const question = pickQuestion(event.source_text);
     return question ? `${ACTION_PREFIX[event.action_type] || "Q"}: ${question}` : "";
+}
+
+// Nothing was asked: the text on screen is a comment I can make on what they said.
+const COMMENT_LABEL = "Comment on";
+
+function markComment() {
+    activeResponse.classList.add("comment");
+    if (currentLabel.startsWith("Q: ")) {
+        currentLabel = `${COMMENT_LABEL}: ${currentLabel.slice(3)}`;
+        responseQuestion.textContent = currentLabel;
+    }
 }
 
 let currentLabel = "";
@@ -200,7 +214,7 @@ function showHistoryEntry(index) {
     historyIndex = index;
     extra = null;
     currentLabel = entry.label;
-    activeResponse.className = "active-response";
+    activeResponse.className = entry.label.startsWith(COMMENT_LABEL) ? "active-response comment" : "active-response";
     responseQuestion.hidden = !entry.label;
     responseQuestion.textContent = index ? `Earlier ${index}/${history.length - 1} - ${entry.label}` : entry.label;
     setResponseText(entry.text);
@@ -304,7 +318,7 @@ function handleAutoEvent(event) {
     } else if (event.type === "action.completed") {
         const text = (event.response || auto.buffer || "").trim();
         answerFinished(event.action_id, text);
-        if (text && !isNoQuestion(text)) {
+        if (text && !isNoQuestion(text) && event.kind !== "comment") {
             // As for a manual answer: say when the text is my own, from the answer bank.
             const label = event.bank_ids?.length && auto.label ? `Prepared text - ${auto.label}` : auto.label;
             remember(label ? `Auto - ${label}` : "Auto", text);
@@ -350,7 +364,6 @@ function answerCard(item) {
     if (!item.isLive) {
         return requestAnswerFor(item);
     }
-    // The card shows only the end of a long speech: the request gets all of it.
     const actionId = requestAnswerFor({ ...item, text: item.fullText });
     rememberLiveAnswer(item.utterance_id.replace(/-live$/, ""), actionId, item.fullText);
     return actionId;
@@ -436,79 +449,64 @@ function toggleAuto() {
 
 // ---- Answer bank: prepared answers that fit what the interviewer is saying.
 // They are offered as buttons and never replace the answer on screen by themselves.
-// A button keeps its place while the speech it belongs to is still the current one.
-const BANK_MAX_OPTIONS = 4;
-const bank = {
-    utterances: new Map(), // utterance id -> { created_at, options: Map(entry id -> option) }
-    staleIds: new Set(), // speech that already got an answer: dropped when newer speech brings options
-    openId: "",
-};
+// A button keeps its place and its number while the same stretch of speech goes on (bank_slots.js).
+const bank = { slots: createBankSlots(4), openId: "", buttons: [], retryTimer: null };
 
 function handleBankSuggestions(event) {
-    const incoming = new Map((event.options || []).map((option) => [option.id, option]));
-    const known = bank.utterances.get(event.utterance_id);
-    if (incoming.size && !bank.staleIds.has(event.utterance_id) && bank.staleIds.size) {
-        for (const id of bank.staleIds) {
-            bank.utterances.delete(id);
-        }
-        bank.staleIds.clear();
+    if (bank.slots.update(event, bank.openId)) {
+        renderBankOptions();
     }
-    const options = new Map();
-    if (!event.final) {
-        // While the speech is still being recognized, an option that was offered keeps its place.
-        // The final transcript then sets the order once: the best option of each part first.
-        for (const [id, option] of known?.options || []) {
-            options.set(id, incoming.get(id) || option);
-        }
-    }
-    for (const [id, option] of incoming) {
-        if (!options.has(id)) {
-            options.set(id, option);
-        }
-    }
-    if (options.size) {
-        bank.utterances.set(event.utterance_id, { created_at: event.created_at || known?.created_at || 0, options });
-    } else {
-        bank.utterances.delete(event.utterance_id);
-    }
-    while (bank.utterances.size > 6) {
-        bank.utterances.delete(bank.utterances.keys().next().value);
-    }
-    renderBankOptions();
+    retryBankLater();
 }
 
-// Oldest speech first, each entry once, at most BANK_MAX_OPTIONS (the newest ones).
+// An entry that found every button too new to be replaced gets its place a little later.
+function retryBankLater() {
+    clearTimeout(bank.retryTimer);
+    if (!bank.slots.waiting()) {
+        return;
+    }
+    bank.retryTimer = setTimeout(() => {
+        if (bank.slots.retry(bank.openId)) {
+            renderBankOptions();
+        }
+        retryBankLater();
+    }, 2000);
+}
+
 function visibleBankOptions() {
-    const seen = new Map();
-    const ordered = [...bank.utterances.entries()].sort((a, b) => a[1].created_at - b[1].created_at);
-    for (const [utteranceId, item] of ordered) {
-        for (const option of item.options.values()) {
-            if (!seen.has(option.id)) {
-                seen.set(option.id, { ...option, utteranceId });
-            }
-        }
-    }
-    return [...seen.values()].slice(-BANK_MAX_OPTIONS);
+    return bank.slots.options();
 }
 
+// The buttons are updated in place: one that did not change is not touched, so a click on it is
+// never lost to a redraw, and only a button that is new on screen lights up.
 function renderBankOptions() {
     const options = visibleBankOptions();
-    bankOptions.hidden = !options.length;
-    bankOptions.replaceChildren(...options.map((option, index) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "bank-option";
+    while (bank.buttons.length > options.length) {
+        bank.buttons.pop().remove();
+    }
+    options.forEach((option, index) => {
+        let button = bank.buttons[index];
+        if (!button) {
+            button = document.createElement("button");
+            button.type = "button";
+            button.className = "bank-option";
+            button.append(document.createElement("kbd"), document.createElement("span"));
+            button.firstChild.textContent = String(index + 1);
+            button.addEventListener("click", () => showBankOption(visibleBankOptions()[index]));
+            bankOptions.appendChild(button);
+            bank.buttons.push(button);
+        }
+        if (button.dataset.entry !== option.id) {
+            button.dataset.entry = option.id;
+            button.lastChild.textContent = option.title;
+            button.classList.remove("is-new");
+            void button.offsetWidth; // restarts the highlight
+            button.classList.add("is-new");
+        }
         button.classList.toggle("is-used", Boolean(option.used));
         button.classList.toggle("is-open", option.id === bank.openId);
         button.title = `Alt+Shift+${index + 1} - heard: "${option.part}"`;
-        const key = document.createElement("kbd");
-        key.textContent = String(index + 1);
-        const title = document.createElement("span");
-        title.textContent = option.title;
-        button.append(key, title);
-        button.addEventListener("click", () => showBankOption(option));
-        return button;
-    }));
+    });
     fitResponse();
 }
 
@@ -532,9 +530,7 @@ function showBankOption(option) {
 
 // Speech that got an answer keeps its options until newer speech brings its own.
 function markBankAnswered(event) {
-    for (const id of bank.utterances.keys()) {
-        bank.staleIds.add(id);
-    }
+    bank.slots.markAnswered();
     if (event.action_type !== "bank_answer") {
         bank.openId = "";
         renderBankOptions();
@@ -546,22 +542,18 @@ function markBankUsed(ids) {
         return;
     }
     bank.openId = ids[ids.length - 1];
-    for (const item of bank.utterances.values()) {
-        for (const option of item.options.values()) {
-            if (ids.includes(option.id)) {
-                option.used = true;
-            }
-        }
-    }
+    bank.slots.markUsed(ids);
     renderBankOptions();
 }
 
 function requestMergeLatestWithPrevious() {
-    const [latest, previous] = sortedFinalUtterances();
-    if (!latest || !previous) {
+    // The two newest speeches: the last piece of the earlier one joins the first piece of the latest.
+    const speeches = finalSpeeches();
+    if (speeches.length < 2) {
         return;
     }
-    sendJson(buildMergeRequest(latest, previous));
+    const earlier = speeches[speeches.length - 2].pieces;
+    sendJson(buildMergeRequest(speeches[speeches.length - 1].pieces[0], earlier[earlier.length - 1]));
 }
 
 function handleEvent(event) {
@@ -637,6 +629,9 @@ function handleEvent(event) {
             markBankUsed(event.bank_ids);
         }
         handleActionEvent(event);
+        if (event.type !== "action.delta") {
+            renderTimeline(); // what is answered by now is dimmed
+        }
     }
 }
 
@@ -646,7 +641,7 @@ function renderPartial(event) {
         utterance_id: `${event.utterance_id}-live`,
         source: "other",
         status: "live",
-        text: compactLiveText(text),
+        text,
         fullText: text,
         created_at: event.created_at,
         isLive: true,
@@ -696,22 +691,165 @@ function applyTranscriptDelete(event) {
     renderTimeline();
 }
 
+// ---- Transcript: what the interviewer said, oldest first, the speech going on now at the bottom.
+// Every speech is shown in full. Speech that already got an answer is dimmed. The window grows
+// downward while the speech that still waits for an answer needs more room (see syncWindowHeight).
+const TIMELINE_MAX_SPEECHES = 10;
+const FILLER_MAX_WORDS = 2; // "Okay.", "Thank you.": kept out of the overlay unless it asks something
+const timelineCards = new Map(); // key -> element
+
+// One stored utterance is kept as several pieces ("<id>-0", "<id>-1", ...): here it is one speech again.
+function finalSpeeches() {
+    const speeches = new Map();
+    for (const item of sortedFinalUtterances().reverse()) {
+        const key = item.utterance_id.replace(/-\d+$/, "");
+        const speech = speeches.get(key) || { key, pieces: [] };
+        speech.pieces.push(item);
+        speeches.set(key, speech);
+    }
+    return [...speeches.values()].map((speech) => {
+        const last = speech.pieces[speech.pieces.length - 1];
+        return {
+            ...speech,
+            utterance_id: last.utterance_id,
+            source: "other",
+            status: "final",
+            text: speech.pieces.map((piece) => piece.text).join(" "),
+            created_at: last.created_at,
+        };
+    });
+}
+
+function isFiller(text) {
+    return !text.includes("?") && text.split(/\s+/).length <= FILLER_MAX_WORDS;
+}
+
 function renderTimeline() {
-    const finals = sortedFinalUtterances().slice(0, 2);
-    const items = livePreview ? [livePreview, ...finals] : finals;
-    mergeRecentButton.disabled = sortedFinalUtterances().length < 2;
-    timeline.innerHTML = "";
+    const speeches = finalSpeeches();
+    mergeRecentButton.disabled = speeches.length < 2;
+    const items = speeches.filter((speech) => !isFiller(speech.text)).slice(-TIMELINE_MAX_SPEECHES);
+    if (livePreview) {
+        items.push({ ...livePreview, key: "live" });
+    }
+    const pinned = liveSection.scrollHeight - liveSection.scrollTop - liveSection.clientHeight < 24;
 
-    for (const item of items) {
-        const card = document.createElement("article");
-        card.className = item.isLive ? "utterance live" : "utterance";
+    // Cards are updated in place: the text being read is not redrawn with every new word.
+    const wanted = new Set(items.map((item) => item.key));
+    for (const [key, card] of timelineCards) {
+        if (!wanted.has(key)) {
+            card.remove();
+            timelineCards.delete(key);
+        }
+    }
+    items.forEach((item, index) => {
+        let card = timelineCards.get(item.key);
+        if (!card) {
+            card = document.createElement("article");
+            card.append(document.createElement("div"));
+            card.firstChild.className = "utterance-text";
+            card.addEventListener("click", () => manual(answerCard)(card.item));
+            timelineCards.set(item.key, card);
+        }
+        card.item = item;
+        const answered = !item.isLive && item.created_at <= state.answeredUpTo;
+        card.className = `utterance${item.isLive ? " live" : ""}${answered ? " answered" : ""}`;
+        card.title = "Click for an answer, or a comment when nothing was asked";
+        if (card.firstChild.textContent !== item.text) {
+            card.firstChild.textContent = item.text;
+        }
+        if (timeline.children[index] !== card) {
+            timeline.insertBefore(card, timeline.children[index] || null);
+        }
+    });
+    syncWindowHeight();
+    if (pinned) {
+        liveSection.scrollTop = liveSection.scrollHeight;
+    }
+}
 
-        const text = document.createElement("div");
-        text.className = "utterance-text";
-        text.textContent = item.text;
-        card.appendChild(text);
-        card.addEventListener("click", () => manual(answerCard)(item));
-        timeline.appendChild(card);
+// The transcript normally has LIVE_SHARE of the window. When the speech that still waits for an
+// answer is taller than that, the window is asked to grow downward by the difference, so the answer
+// keeps its size and place. It shrinks back when that speech got its answer. Without the desktop
+// window (a browser tab), the transcript just scrolls.
+const LIVE_SHARE = 0.26;
+const windowHeight = { requested: -1, granted: 0, base: 0, busy: false, again: false };
+
+const SPEECH_WORDS_PER_SECOND = 2.5;
+const SAME_SPEECH_GAP_SECONDS = 8; // a shorter pause: the recognizer cut one speech in two
+const PENDING_SPEECH_SECONDS = 45; // after this long with no answer and no new speech, the window shrinks back
+const PENDING_MAX_CARDS = 4;
+const MAX_EXTRA_SHARE = 0.7; // of the height the window has by itself
+let pendingTimer = null;
+
+// Height of the speech that is going on now: the newest card, plus the ones right before it when
+// the pauses between them were short. Speech that got an answer, or that ended a while ago, is left out.
+function pendingSpeechHeight() {
+    clearTimeout(pendingTimer);
+    const cards = [...timeline.children];
+    const now = Date.now() / 1000;
+    let first = null;
+    let last = null;
+    let laterStart = Infinity;
+    for (let index = cards.length - 1; index >= 0 && cards.length - index <= PENDING_MAX_CARDS; index -= 1) {
+        const { item } = cards[index];
+        const ended = item.created_at;
+        const age = now - ended;
+        if (cards[index].classList.contains("answered") || (last && laterStart - ended > SAME_SPEECH_GAP_SECONDS)) {
+            break;
+        }
+        if (!last) {
+            if (!item.isLive && age > PENDING_SPEECH_SECONDS) {
+                break;
+            }
+            last = cards[index];
+            if (!item.isLive) {
+                pendingTimer = setTimeout(syncWindowHeight, (PENDING_SPEECH_SECONDS - age + 0.5) * 1000);
+            }
+        }
+        first = cards[index];
+        laterStart = ended - item.text.split(/\s+/).length / SPEECH_WORDS_PER_SECOND;
+    }
+    return last ? last.offsetTop + last.offsetHeight - first.offsetTop : 0;
+}
+
+function applyLiveHeight() {
+    const base = windowHeight.base || window.innerHeight - windowHeight.granted;
+    liveSection.style.height = `${Math.round(base * LIVE_SHARE + windowHeight.granted)}px`;
+}
+
+async function syncWindowHeight() {
+    const setExtra = window.interviewCopilot?.setOverlayExtraHeight;
+    if (!setExtra) {
+        return;
+    }
+    if (!liveSection.style.height) {
+        applyLiveHeight();
+    }
+    if (windowHeight.busy) {
+        windowHeight.again = true;
+        return;
+    }
+    const base = windowHeight.base || window.innerHeight - windowHeight.granted;
+    const want = Math.round(Math.min(base * MAX_EXTRA_SHARE, Math.max(0, pendingSpeechHeight() - base * LIVE_SHARE)));
+    // Less than one line of difference is not worth a resize.
+    if (windowHeight.requested >= 0 && Math.abs(want - windowHeight.requested) < 10 && (want > 0 || !windowHeight.requested)) {
+        return;
+    }
+    windowHeight.busy = true;
+    windowHeight.requested = want;
+    try {
+        const result = await setExtra(want);
+        windowHeight.granted = result?.granted || 0;
+        windowHeight.base = result?.baseHeight || 0;
+    } catch {
+        windowHeight.granted = 0;
+    }
+    windowHeight.busy = false;
+    applyLiveHeight();
+    liveSection.scrollTop = liveSection.scrollHeight;
+    if (windowHeight.again) {
+        windowHeight.again = false;
+        syncWindowHeight();
     }
 }
 
@@ -742,6 +880,13 @@ function handleActionEvent(event) {
         activeResponse.className = "active-response running";
         activeResponse.scrollTop = 0;
         resetFont();
+        return;
+    }
+
+    if (event.type === "action.kind" && event.action_id === activeActionId) {
+        if (event.kind === "comment") {
+            markComment();
+        }
         return;
     }
 
@@ -778,6 +923,9 @@ function handleActionEvent(event) {
             setResponseText("Listening... no question yet.");
             resumeAutoIfWaiting();
             return;
+        }
+        if (event.kind === "comment") {
+            markComment();
         }
         if (event.bank_ids?.length && currentLabel && !currentLabel.startsWith("Prepared")) {
             // The model pointed at the answer bank: this is my own text, not a new draft.
@@ -853,11 +1001,6 @@ function splitFinalText(text) {
         return normalized.match(/.{1,220}(\s|$)/g).map((part) => part.trim()).filter(Boolean);
     }
     return chunks;
-}
-
-function compactLiveText(text) {
-    const normalized = text.replace(/\s+/g, " ").trim();
-    return normalized.length <= 360 ? normalized : `...${normalized.slice(-360)}`;
 }
 
 function clearResponse() {
@@ -940,6 +1083,8 @@ document.getElementById("hideOverlay").addEventListener("click", () => window.in
 window.addEventListener("resize", () => {
     resetFont();
     fitResponse();
+    applyLiveHeight();
+    syncWindowHeight();
 });
 window.interviewCopilot?.onOverlayState(renderOverlayState);
 window.interviewCopilot?.onOverlayCommand?.(handleOverlayCommand);

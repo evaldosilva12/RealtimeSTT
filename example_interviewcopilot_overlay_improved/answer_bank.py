@@ -29,6 +29,12 @@ SEMANTIC_PER_PART = 3
 LEXICAL_MIN_SCORE = 0.6
 MAX_PARTS = 8
 MAX_QUERY_CHARS = 1200
+# Long speech often comes without punctuation, as one piece of 100 words or more. Such a piece is
+# searched as overlapping windows: in 100 words, the words of almost any prepared question turn up
+# somewhere, and the embedding model reads only the start of a long text.
+WINDOW_WORDS = 24
+WINDOW_STEP = 12
+WHOLE_MAX_WORDS = 40  # longer speech is not searched as a whole, for the same reason
 
 log = logging.getLogger("interview_copilot.bank")
 
@@ -101,6 +107,28 @@ def split_parts(text: str) -> list[str]:
     """Pieces of a stretch of speech, in spoken order. A guess from punctuation and connectives:
     a piece is not always one question."""
     return [part.strip() for part in _PART_SPLIT.split(text) if part and part.strip()]
+
+
+def split_windows(part: str) -> list[str]:
+    """A long piece as overlapping windows of WINDOW_WORDS words. They are counted from the start,
+    so the windows of a speech that is still going on stay the same and only the last one grows."""
+    words = part.split()
+    if len(words) <= WINDOW_WORDS + WINDOW_STEP // 2:
+        return [part]
+    starts = range(0, max(1, len(words) - WINDOW_STEP), WINDOW_STEP)
+    return [" ".join(words[start : start + WINDOW_WORDS]) for start in starts]
+
+
+def recent_speech(text: str) -> str:
+    """The end of a long speech, at most MAX_QUERY_CHARS. Words are dropped from the start
+    WINDOW_STEP at a time, so the pieces do not shift with every new word."""
+    if len(text) <= MAX_QUERY_CHARS:
+        return text
+    words = text.split()
+    drop = 0
+    while drop < len(words) and len(" ".join(words[drop:])) > MAX_QUERY_CHARS:
+        drop += WINDOW_STEP
+    return " ".join(words[drop:])
 
 
 # ---- Word overlap (needs evidence from the prepared question or its variants)
@@ -283,7 +311,7 @@ class AnswerIndex:
         """The `limit` closest entry ids, whatever their score: context for the answer model."""
         groups = self.search(text)
         ids = [option["id"] for option in pick_options(groups, limit)]
-        clean = normalize_speech(text)[-MAX_QUERY_CHARS:]
+        clean = recent_speech(normalize_speech(text))
         if len(ids) < limit and clean and self._vectors is not None:
             scores = (self._embedder.embed([clean]) @ self._vectors.T)[0]
             for position in np.argsort(-scores):
@@ -300,12 +328,12 @@ class AnswerIndex:
         Each group is {"text": piece, "matches": [{"id", "score", "via"}, ...]}, best match first.
         Entries that only fit the speech taken as a whole come in a last group.
         """
-        clean = normalize_speech(text)[-MAX_QUERY_CHARS:]
+        clean = recent_speech(normalize_speech(text))
         if not clean or not self.entries:
             return []
-        parts = split_parts(clean)[-MAX_PARTS:]
+        parts = [window for part in split_parts(clean) for window in split_windows(part)][-MAX_PARTS:]
         queries = list(parts)
-        if len(parts) != 1 or parts[0] != clean:
+        if (len(parts) != 1 or parts[0] != clean) and len(clean.split()) <= WHOLE_MAX_WORDS:
             queries.append(clean)
 
         semantic: list[list[tuple[str, float]]] = [[] for _ in queries]
@@ -358,6 +386,37 @@ def pick_options(groups: list[dict[str, Any]], limit: int = 4) -> list[dict[str,
                     seen.add(match["id"])
                     options.append({**match, "part": group["text"]})
     return options[:limit]
+
+
+class OptionFilter:
+    """Holds back options that only flash by while the interviewer is still talking.
+
+    The search runs again on every transcript update, and the live transcript keeps changing, so a
+    weak match often shows up for one or two updates and is gone. A strong match is passed on at
+    once. A weak one is passed on when the search kept finding it for CONFIRM_SECONDS, or when the
+    speech ended.
+    """
+
+    CONFIRM_SECONDS = 2.5
+    STRONG_SCORE = 0.75  # or found by meaning and by words together
+
+    def __init__(self) -> None:
+        self.utterance_id = ""
+        self.first_seen: dict[str, float] = {}
+        self.confirmed: set[str] = set()
+
+    def filter(self, utterance_id: str, options: list[dict[str, Any]], final: bool, now: float) -> list[dict[str, Any]]:
+        if utterance_id != self.utterance_id:
+            self.utterance_id = utterance_id
+            self.first_seen = {}
+            self.confirmed = set()
+        self.first_seen = {option["id"]: self.first_seen.get(option["id"], now) for option in options}
+        for option in options:
+            strong = option.get("via") == "both" or option.get("score", 0.0) >= self.STRONG_SCORE
+            if final or strong or now - self.first_seen[option["id"]] >= self.CONFIRM_SECONDS:
+                self.confirmed.add(option["id"])
+        # Once shown, an option is not taken back for a short gap in the search results.
+        return [option for option in options if option["id"] in self.confirmed]
 
 
 def shared_words(text: str, answer: str) -> float:

@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("interviewCopilot", {
   toggleLock: () => ipcRenderer.invoke("overlay:toggle-lock"),
   setOpacity: (opacity) => ipcRenderer.invoke("overlay:set-opacity", opacity),
   getOverlayState: () => ipcRenderer.invoke("overlay:get-state"),
+  setOverlayExtraHeight: (height) => ipcRenderer.invoke("overlay:set-extra-height", height),
   copyText: (text) => clipboard.writeText(String(text || "")),
   onBackendStatus: (callback) => {
     ipcRenderer.on("backend:status", (_event, status) => callback(status));

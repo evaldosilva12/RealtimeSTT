@@ -70,6 +70,23 @@ nothing new arrived, it answers the latest speech again. A reply of "no question
 yet" gives that speech back to the next Answer. A line above the answer shows
 which question it is for.
 
+When I ask for an answer myself (Answer, Quick, a click on a speech) and the
+interviewer asked nothing, the reply is a short comment I can make on what
+they said: two or three sentences, sometimes with a question back. The line
+above it then starts with "Comment on:" and the bar at the left is blue. Auto
+draft still shows nothing when no question was asked, and only a filler
+("okay", "thanks") still gets "no question yet".
+
+The transcript at the bottom shows every speech in full, oldest first, with
+the speech going on now as the last card. Speech that already got an answer
+is dimmed. A click on a card answers that whole speech. One or two word
+fillers ("Okay.", "Thank you.") are left out. The overlay opens 720 px tall
+(less on a small screen). When the speech going on now needs more room than
+the transcript has, the window grows downward, at most to the bottom of the
+screen, and the answer above keeps its size and place. It shrinks back when
+that speech got an answer, when a new speech starts after a pause, or after
+45 seconds. Resizing the window by hand sets the height it goes back to.
+
 A click on the speech that is still coming in (or a prepared answer opened at
 that moment) answers what was heard until then. When the final transcript of
 that speech brings at least four more words, a line under the answer shows what
@@ -168,8 +185,15 @@ The bank is used in two ways:
   that entry exactly as you wrote it. Nothing is opened by itself, and the
   answer on screen never changes until you ask. For a question with several
   parts, the best entry of each part comes first, in spoken order. Entries you
-  already gave in this session are marked "(said)". The options stay until
-  newer speech brings its own.
+  already gave in this session are marked "(said)". A button keeps its place
+  and its number while the same stretch of speech goes on: nothing is
+  reordered or taken away. When the four places are taken, a new entry replaces
+  the one that stopped fitting first (never a button younger than 6 seconds)
+  and lights up for a moment. A weak match is offered only after the search
+  kept finding it for 2.5 seconds, or when the speech ends. The buttons are
+  cleared when speech that got an answer is followed by new speech with options
+  of its own. Long speech without punctuation is searched in windows of 24
+  words.
 - Answer, Quick and Auto send only the ids and questions of the bank in
   `system` (`<answer_bank>`), plus the full text of the five nearest entries
   in `user`. When the question has an entry, the model replies with a marker
@@ -193,7 +217,12 @@ request per 30 questions, about a minute) and adds them to the search only.
 both paths on a list of test questions. `tests/test_answer_bank.py` checks the
 bank without speech recognition or model calls. `tests/simulate_interview.py`
 runs the server without speech recognition on a temporary database, so the
-overlay can be tried by typing what the interviewer says.
+overlay can be tried by typing what the interviewer says. With
+`--session [id] [--speed 3] [--from seconds]` it plays what the interviewer
+said in a recorded session, with the interview and the bank that are active
+now, on a copy of the database. To watch it in the real overlay, start the
+desktop app with `INTERVIEW_COPILOT_NO_BACKEND=1` so it does not start its own
+server. `node tests/test_bank_slots.mjs` checks the buttons of the overlay.
 
 Without the files in `models/all-MiniLM-L6-v2` (`tokenizer.json`,
 `model_quantized.onnx`; Apache-2.0, from Xenova/all-MiniLM-L6-v2) the search

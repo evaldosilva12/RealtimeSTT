@@ -11,7 +11,7 @@ from typing import Any
 import websockets
 
 from actions import ActionService
-from answer_bank import validate_entries
+from answer_bank import OptionFilter, validate_entries
 from config import settings
 from llm_service import LLMService
 from meeting_recorder import MeetingRecorder
@@ -377,6 +377,7 @@ class BankSuggester:
         self.running = False
         self.last_final: dict[str, Any] | None = None
         self.sent: dict[str, tuple[Any, ...]] = {}
+        self.steady = OptionFilter()
 
     def on_transcript(self, event: dict[str, Any]) -> None:
         if event.get("type") not in ("transcript.partial", "transcript.final") or event.get("source") != "other":
@@ -409,6 +410,7 @@ class BankSuggester:
             # The recognizer cuts at short pauses: a question can be split over two utterances.
             query = f"{previous['text']} {text}"
         options = await asyncio.to_thread(action_service.bank_options, session_id, query) if text else []
+        options = self.steady.filter(utterance_id, options, final, time.time())
         if final:
             self.last_final = {"utterance_id": utterance_id, "text": text, "at": time.time()}
         signature = (final, tuple((option["id"], option["used"]) for option in options))
