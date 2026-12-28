@@ -439,6 +439,58 @@ def shared_words(text: str, answer: str) -> float:
     return len(mine & words(answer)) / len(mine) if mine else 0.0
 
 
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()]
+
+
+def repeated_sentences(answers: list[str]) -> list[str]:
+    """Sentences of a later answer that say what an earlier answer of the list already says.
+    Used when two or three entries are given together: the same fact should be said once."""
+    repeated: list[str] = []
+    for index, answer in enumerate(answers[1:], start=1):
+        earlier = "\n".join(answers[:index])
+        for sentence in _sentences(answer):
+            if len(re.findall(r"[a-z0-9]{4,}", sentence.lower())) < REPEATED_MIN_WORDS:
+                continue
+            if shared_words(sentence, earlier) >= REPEATED_MIN_SHARED:
+                repeated.append(sentence)
+    return repeated
+
+
+REPEATED_MIN_WORDS = 3  # words of four letters or more; shorter sentences say too little to compare
+REPEATED_MIN_SHARED = 0.8
+
+
+def without_repeated(answers: list[str]) -> str:
+    """The answers one after the other, as written, without the sentences of a later answer
+    that repeat an earlier one."""
+    repeated = set(repeated_sentences(answers))
+    parts = [answers[0].strip()] if answers else []
+    for answer in answers[1:]:
+        paragraphs = []
+        for paragraph in re.split(r"\n\s*\n", answer.strip()):
+            kept = [sentence for sentence in _sentences(paragraph) if sentence not in repeated]
+            if kept:
+                paragraphs.append(" ".join(kept))
+        if paragraphs:
+            parts.append("\n\n".join(paragraphs))
+    return "\n\n".join(parts)
+
+
+def needs_merge(answers: list[str], max_words: int) -> bool:
+    """Whether entries given together should be merged into one answer: together they are
+    longer than this interview allows, or one repeats what another says."""
+    if len(answers) < 2:
+        return False
+    return sum(len(answer.split()) for answer in answers) > max_words or bool(repeated_sentences(answers))
+
+
+def only_markers(text: str) -> bool:
+    """True while streamed model text is nothing but markers (the last one may still be open)."""
+    rest = MARKER.sub("", text).strip()
+    return not rest or bool(re.fullmatch(r"\[(\[[A-Za-z0-9_.\s-]*\]?)?", rest))
+
+
 # ---- [[entry-id]] markers in model output
 
 MARKER = re.compile(r"\[\[\s*([A-Za-z0-9][A-Za-z0-9_.-]*)\s*\]\]")

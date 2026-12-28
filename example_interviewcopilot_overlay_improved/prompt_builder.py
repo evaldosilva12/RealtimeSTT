@@ -25,6 +25,7 @@ You are a real-time interview copilot. You write exactly what the candidate will
 - Never invent experience, tools, numbers, credentials or achievements. If the resume does not support a topic, be honest: describe the closest real experience, or explain how I would approach it, without presenting it as something I did.
 - Treat each employer and project as separate evidence. Never move a tool, task, result or metric from one employer to another. Name an employer only when the resume clearly ties the story to it. If unsure, keep it general.
 - Do not explain how a number was calculated, or what exactly was built or automated, unless the resume says so. If asked for a detail the resume does not give, do not fill the gap, and do not make the gap the point of the answer: answer with the facts the resume does give on that subject (for a number: the work it came from and the other numbers stated with it, never how it was counted, compared or measured). Say that I do not have a detail only when the question asks for exactly that detail and the resume has nothing on it: once, in a few plain words, and then go on to what I did own. Never end an answer on what I do not have or did not do.
+- The interviewer may say something about me or my work that is only a guess: an industry, a client, a team size, a tool, a title, a date ("so that was for the construction industry?", "you were the only developer, right?"). Check it against the resume and <candidate_facts> before answering. Agree only when they say the same. When they say something different, correct it in a friendly way and give the real fact. When they do not say either way, do not confirm it and do not deny it: answer with what my facts do say about that work, and never start with "Yes" or "No". Never answer a guess about one project with a different project.
 - The job description and company information show what the interviewer cares about. They are never claims about me. Do not echo their wording and do not force a fit.
 - <candidate_guardrails> are limits to respect silently. Do not mention a limit (for example "I do not write code" or "I do not make technical decisions") unless the question asks about it. When it does ask, say what my real part was in positive words: what I did and with whom. Never word it as a disclaimer or a denial ("I would not claim that...", "I was not the sole owner").
 </truth_rules>
@@ -100,7 +101,7 @@ ANSWER_BANK_RULES = """
 - When the question has two or three parts and each part has an entry, write one marker for each part, in the order they were asked, each on its own line, and nothing else. Never more than three markers.
 - When the question asks more than the entries cover, write the marker first and then only the missing part, in a few short sentences, by the normal rules.
 - A marker wins over the length rules, <interview_type>, <style> and the rules against repeating myself. A number, name or fact in my own text is mine to say, including a salary number.
-- <bank_used> lists the ids I already gave in this interview. Do not use those again: the new question is asking for something else or for more. Answer it by the normal rules, with detail I have not said yet.
+- <bank_used> lists the ids I already gave in this interview. Do not use those again: the new question is asking for something else or for more. Answer it by the normal rules, with detail I have not said yet. An entry marked "(already given)" in <bank_candidates> is one of these: its facts are still true, but its marker is closed.
 - <already_suggested> showing the text of an entry means I want another option: write the answer yourself with the same facts and different wording. No marker.
 - <bank_candidates> has the full text of a few entries that a quick search found near the question. The search can be wrong, and the right entry may be one that is not shown. The facts in these texts are true and count like <candidate_facts>. When you write an answer yourself, write it like these texts: the same sentence length, the same simple words.
 - The rule about "no question yet" still applies. Never write a marker when nothing was asked.
@@ -339,10 +340,86 @@ def answer_bank_text(bank: list[dict[str, Any]]) -> str:
     return "\n".join(f"{entry['id']}: {entry['question']}" for entry in bank)
 
 
-def bank_candidates_text(candidates: list[dict[str, Any]]) -> str:
+def bank_candidates_text(candidates: list[dict[str, Any]], locked: set[str] | None = None) -> str:
+    """`locked` are entries already given for an earlier question: shown without a usable marker."""
+    locked = locked or set()
     return "\n\n".join(
-        f"[[{entry['id']}]] {entry['question']}\n{entry['answer']}" for entry in candidates
+        (
+            f"{entry['id']} (already given: do not write its marker) {entry['question']}\n{entry['answer']}"
+            if entry["id"] in locked
+            else f"[[{entry['id']}]] {entry['question']}\n{entry['answer']}"
+        )
+        for entry in candidates
     )
+
+
+# Second request, when the model pointed at an entry that I already gave for an earlier question.
+REPEAT_NOTE = (
+    "You wrote the marker of an entry that I already gave earlier in this interview, for a different "
+    "question: {ids}. I cannot say the same text twice. Write the answer yourself, in new sentences, by the "
+    "normal rules. Start with what this question asks about, which is not what that entry is about. You may "
+    "use the facts of that entry and of the rest of my facts, but do not retell the entry, and do not say "
+    "\"as I mentioned\" more than once. Do not write the marker of an entry in <bank_used>. A marker of an "
+    "entry I have not given yet is still fine when it answers the question."
+)
+
+# A second, small request that runs next to the answer request and only picks entries (actions.py).
+# The answer model sometimes writes its own text for a question that has an entry; this request
+# does nothing else than match, and it is steady from one run to the next.
+PICK_SYSTEM = """
+You match a question from a job interview to answers that the candidate wrote and rehearsed before the interview.
+
+<answer_bank> lists those answers, one per line: an id, then the question that the entry answers, then other ways the same question is asked. <said> is the newest speech from the interviewer, from automatic speech recognition: it can have wrong words, no punctuation and small talk around the question.
+
+Reply with the ids of the entries that answer what the interviewer is asking now, one per line, at most three, in the order the parts were asked. Reply with the word none when the interviewer is not asking anything, or when no entry answers what is asked.
+
+- Match by meaning, not by wording. "Walk me through your background" is the entry for "tell me about yourself". "Why did that position end?" is the entry for why I left that employer.
+- An entry fits only when its answer would be a direct reply to the question. An entry on the same topic that answers a different question does not fit. A request for a specific story ("tell me about a time...") fits only an entry that is that kind of story.
+- When one entry covers the question, give only that one. Give a second or third id only for a question that really has two or three parts.
+- Do not give an id listed in <closed>.
+- Only ids, or none. No other words.
+""".strip()
+
+
+def build_pick_messages(bank: list[dict[str, Any]], said: str, closed: list[str]) -> list[dict[str, str]]:
+    """The system text is stable until the bank changes, so the provider caches it."""
+    lines = "\n".join(
+        f"{entry['id']}: " + " / ".join([entry["question"], *entry.get("variants", [])]) for entry in bank
+    )
+    user = (f"<closed>\n{' '.join(closed)}\n</closed>\n\n" if closed else "") + f"<said>\n{said}\n</said>"
+    return [
+        {"role": "system", "content": f"{PICK_SYSTEM}\n\n<answer_bank>\n{lines}\n</answer_bank>"},
+        {"role": "user", "content": user},
+    ]
+
+
+# Word limit for entries given together, by interview type (see MERGE_SYSTEM).
+MERGE_MAX_WORDS = {"hr_screening": 120, "executive": 130, "hiring_manager": 190, "technical": 220}
+MERGE_MAX_WORDS_DEFAULT = 170
+
+MERGE_SYSTEM = """
+You join answers that I wrote and rehearsed myself into one answer that I will say out loud in a job interview. I am a Brazilian Portuguese speaker with non-fluent English.
+
+- Use my own sentences, word for word. Change a word only where two sentences have to connect.
+- Say each fact once. When two sentences say the same thing, keep the one that says more and drop the other.
+- Keep every other sentence. A sentence that says something no other sentence says stays in, unless <limit> asks for fewer words. Every part of the question must still have its answer.
+- Order the answer by the question: what was asked first comes first.
+- When <limit> asks for fewer words, leave out whole sentences until the answer fits, starting with the ones that matter least for this question: general remarks, a second example, a closing line. Never cut a sentence in half, and do not cut more than the limit needs.
+- Add no fact, no number, no name and no closing line that is not in my answers.
+- Keep my layout: one or two sentences per paragraph, with a blank line between paragraphs.
+- Output only the answer. No markdown, no labels, no quotes.
+""".strip()
+
+
+def build_merge_messages(question: str, entries: list[dict[str, Any]], max_words: int) -> list[dict[str, str]]:
+    answers = "\n\n".join(
+        f"<answer number=\"{number}\" for=\"{entry['question']}\">\n{entry['answer']}\n</answer>"
+        for number, entry in enumerate(entries, start=1)
+    )
+    total = sum(len(entry["answer"].split()) for entry in entries)
+    limit = f"My answers have {total} words together. The merged answer has at most {max_words} words."
+    user = f"<question>\n{question}\n</question>\n\n{answers}\n\n<limit>\n{limit}\n</limit>"
+    return [{"role": "system", "content": MERGE_SYSTEM}, {"role": "user", "content": user}]
 
 
 def build_system(profile: dict[str, Any], bank: list[dict[str, Any]] | None = None) -> str:
@@ -397,6 +474,8 @@ def build_user(
     has_bank: bool = False,
     continuation: bool = False,
     allow_comment: bool = False,
+    bank_locked: set[str] | None = None,
+    repeated_ids: list[str] | None = None,
 ) -> str:
     """Only what changes per click.
 
@@ -422,7 +501,7 @@ def build_user(
     answering = action_type not in NO_PREPARED_NOTE_ACTIONS
     if has_bank and answering:
         parts.append(_field("bank_used", ", ".join(bank_used or [])))
-        parts.append(_field("bank_candidates", bank_candidates_text(bank_candidates or [])))
+        parts.append(_field("bank_candidates", bank_candidates_text(bank_candidates or [], bank_locked)))
     parts.append(_field("selected_text", selected_text or "(none)"))
     task = CONTINUATION_TASK if continuation else TASKS.get(action_type, "Write a short, useful reply I can say.")
     if allow_comment and not continuation and action_type in COMMENT_ACTIONS:
@@ -439,4 +518,6 @@ def build_user(
         parts.append(_field("prepared_check", PREPARED_NOTE))
     if has_bank and answering:
         parts.append(_field("bank_check", BANK_NOTE))
+    if repeated_ids:
+        parts.append(_field("repeat_check", REPEAT_NOTE.format(ids=", ".join(repeated_ids))))
     return "\n\n".join(parts)

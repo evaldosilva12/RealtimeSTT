@@ -83,15 +83,32 @@ async def replay(storage: Storage, source_session: str) -> tuple[list[dict[str, 
         # The transcript the app had when this answer was requested.
         while next_utterance < len(utterances) and utterances[next_utterance]["created_at"] < action["created_at"]:
             row = utterances[next_utterance]
-            storage.save_utterance(str(uuid.uuid4()), session_id, row["source"], "final", row["text"])
+            utterance_id = str(uuid.uuid4())
+            storage.save_utterance(utterance_id, session_id, row["source"], "final", row["text"])
+            connection.execute("UPDATE utterances SET created_at = ? WHERE id = ?", (row["created_at"], utterance_id))
             next_utterance += 1
         action_id = str(uuid.uuid4())
         events.clear()
         started = time.perf_counter()
-        await service.request(
-            session_id, {"action_id": action_id, "action_type": action["action_type"], "text": action["source_text"]}
-        )
-        await service.running[action_id]
+        service.now = lambda at=action["created_at"]: at  # the clock of the recording
+        recorded_ids = str(action.get("bank_ids") or "").split()
+        if action["action_type"] == "bank_answer" and recorded_ids:
+            # An entry I opened myself from the answer bank: shown as written, no model call.
+            await service.show_bank_answer(
+                session_id, {"action_id": action_id, "entry_id": recorded_ids[0], "text": action["source_text"]}
+            )
+        else:
+            # A draft that I never opened is asked again as a draft: it is not part of the interview.
+            draft = action["status"] == "draft"
+            await service.request(
+                session_id,
+                {"action_id": action_id, "action_type": action["action_type"], "text": action["source_text"],
+                 "draft": draft, "auto": draft},
+            )
+            await service.running[action_id]
+        # Keep the times of the recording, so "said before" and "said during" mean what they meant then.
+        connection.execute("UPDATE actions SET created_at = ? WHERE id = ?", (action["created_at"], action_id))
+        connection.commit()
         done = next((event for event in events if event["type"] in ("action.completed", "action.error")), {})
         new_answer = done.get("response") or f"ERROR: {done.get('message')}"
         first = next((event["at"] for event in events if event["type"] == "action.delta"), time.perf_counter())
@@ -100,12 +117,16 @@ async def replay(storage: Storage, source_session: str) -> tuple[list[dict[str, 
                 "question": action["source_text"],
                 "recorded": action["response"],
                 "new": new_answer,
+                "kind": action["action_type"] + (" (draft)" if action["status"] == "draft" else ""),
+                "recorded_ids": " ".join(recorded_ids),
+                "new_ids": " ".join(done.get("bank_ids") or []),
                 "first_token": first - started,
                 "total": time.perf_counter() - started,
             }
         )
         print(
-            f"  {number}/{len(actions)}  {len(new_answer.split())} words"
+            f"  {number}/{len(actions)}  {len(action['response'].split())} -> {len(new_answer.split())} words"
+            f"  [{' '.join(recorded_ids) or '-'}] -> [{' '.join(done.get('bank_ids') or []) or '-'}]"
             f"  first token {first - started:.2f}s  total {time.perf_counter() - started:.2f}s",
             flush=True,
         )
@@ -183,7 +204,20 @@ async def main() -> None:
         print("\nPrevious-rounds summary:\n" + summary)
         parts += ["## Previous-rounds summary", "", summary, ""]
     for number, item in enumerate(results, start=1):
-        parts += [f"## {number}. {item['question']}", "", "**Recorded**", "", item["recorded"], "", "**New**", "", item["new"], ""]
+        parts += [
+            f"## {number}. {item['question']}",
+            "",
+            f"_{item['kind']}_",
+            "",
+            f"**Recorded** ({len(item['recorded'].split())} words; bank: {item['recorded_ids'] or 'none'})",
+            "",
+            item["recorded"],
+            "",
+            f"**New** ({len(item['new'].split())} words; bank: {item['new_ids'] or 'none'})",
+            "",
+            item["new"],
+            "",
+        ]
     OUT_DIR.mkdir(exist_ok=True)
     out_file = OUT_DIR / f"{source_session[:8]}.md"
     out_file.write_text("\n".join(parts), encoding="utf-8")

@@ -224,6 +224,28 @@ The bank is used in two ways:
   word for word; two or three markers for a question with several parts. When
   no entry fits, it writes the answer as before.
 
+The answer model does not always use an entry that fits: on some runs it
+writes its own answer for a question I have rehearsed. So every answer request
+runs next to a second, small request, the entry picker (`PICK_SYSTEM` in
+`prompt_builder.py`): it sees the question, the ids with their questions and
+hand-written variants, and the ids already given, and replies with ids or
+`none`. It is asked only when the answer model starts to write an answer of
+its own (not for a marker, "no question yet" or a comment). When it names an
+entry that was not given yet, that entry is shown and the written text never
+reaches the screen. The written answer waits at most 1.2 seconds for it. The
+picker reads the hand-written variants, so a question it misses is fixed by
+adding the interviewer's wording as a variant of the entry.
+
+An entry is given once. When the model points at an entry that I already gave
+for an earlier question, the app refuses it and asks once more for an answer
+written for the new question (the entry stays open for the speech it was opened
+in, and for asking again about the same question). Entries given together are
+shown without the sentences that repeat each other; when they are still longer
+than the interview type allows (120 words for an HR screening), the model
+shortens them using my own sentences, and a result that is not made of my words
+is thrown away. A reply that is only markers is held back until it is complete,
+so none of this flashes on screen.
+
 Late in a long interview the model sometimes retells an entry in its own
 words in place of the marker, mostly when the entry is longer than the length
 rules of the interview type. When the local search is sure of the entry for

@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
@@ -226,6 +227,165 @@ def test_prompt() -> None:
     assert user.rstrip().endswith("</bank_check>")
     assert "bank_c" not in prompt_builder.build_user("ask_question", "x", [], [], has_bank=True)
     assert "bank_c" not in prompt_builder.build_user("answer_last_n", "x", [], [])
+
+
+def test_merge_helpers() -> None:
+    first = "I've led teams for five years.\n\nAt Chroma Garden, I managed 15 direct reports for a year and a half."
+    second = "At Chroma Garden, I had 15 direct reports.\n\nThe two environments were quite different."
+    assert ab.repeated_sentences([first, second]) == ["At Chroma Garden, I had 15 direct reports."]
+    assert ab.repeated_sentences([first]) == [] and ab.repeated_sentences([second, "Yes. Sure."]) == []
+    assert ab.needs_merge([first, second], 500)  # says the same thing twice
+    assert ab.without_repeated([first, second]) == first + "\n\nThe two environments were quite different."
+    assert ab.without_repeated([first, "Budgets matter.\n\nSo does planning."]) == first + "\n\nBudgets matter.\n\nSo does planning."
+    assert ab.needs_merge([first, "Something else entirely about budgets."], 10)  # too long together
+    assert not ab.needs_merge([first, "Something else entirely about budgets."], 500)
+    assert not ab.needs_merge([first], 5)  # one entry is shown as written, whatever its length
+    for text in ("", "[", "[[", "[[about", "[[about-yourself]]", "[[a]]\n[[b", " [[a]] \n"):
+        assert ab.only_markers(text), text
+    for text in ("(No", "Yes. [[a]]", "[[a]]\nAlso", "[x]"):
+        assert not ab.only_markers(text), text
+
+
+def test_repeat_lock_and_merge() -> None:
+    """The flow in actions.py with a scripted model: a repeated marker is refused, entries are merged."""
+    import prompt_builder
+    from actions import ActionService
+    from storage import Storage
+
+    bank = ab.validate_entries(BANK + [
+        {"id": "team-size", "title": "Team size", "question": "How many direct reports have you had?",
+         "answer": "I enjoy solving business problems.\n\nI managed fifteen direct reports at one company for about a year and a half, and later a smaller team of four people."},
+    ])
+
+    class ScriptedLLM:
+        enabled = secondary_enabled = False
+        openai_enabled = True
+
+        def __init__(self, replies: list[str], pick: str = "none", pick_delay: float = 0.0) -> None:
+            self.replies, self.calls = list(replies), []
+            self.pick, self.pick_delay, self.pick_calls = pick, pick_delay, []
+
+        async def complete_openai_chat(self, messages, on_delta, model=None, temperature=0.0, max_tokens=0) -> str:
+            if messages[0]["content"].startswith(prompt_builder.PICK_SYSTEM):
+                # The entry picker: a request of its own, next to the answer request.
+                self.pick_calls.append(messages)
+                await asyncio.sleep(self.pick_delay)
+                return self.pick
+            await asyncio.sleep(0.01)
+            self.calls.append(messages)
+            reply = self.replies.pop(0)
+            for index in range(0, len(reply), 7):
+                await on_delta(reply[index:index + 7])
+            return reply
+
+    async def run() -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            storage = Storage(Path(folder) / "lock.sqlite3")
+            profile = storage.ensure_default_interview_profile()
+            storage.replace_answer_bank(profile["id"], bank)
+            storage.create_session("s1")
+            events: list[dict] = []
+
+            async def emit(event: dict) -> None:
+                events.append(event)
+
+            async def ask(llm: ScriptedLLM, text: str) -> tuple[dict, str]:
+                events.clear()
+                service = ActionService(storage, llm, emit)
+                storage.save_utterance(f"u{len(storage.session_utterances('s1'))}", "s1", "other", "final", text)
+                await service.request("s1", {"action_id": str(uuid.uuid4()), "action_type": "answer_last_n", "text": text})
+                await next(iter(service.running.values()))
+                done = [event for event in events if event["type"] == "action.completed"][-1]
+                # The next question comes a minute later, after I have said this answer.
+                storage.connection.execute("UPDATE actions SET created_at = created_at - 60")
+                storage.connection.execute("UPDATE utterances SET created_at = created_at - 60")
+                return done, "".join(event["delta"] for event in events if event["type"] == "action.delta")
+
+            # 1. A single entry: shown as written, in one piece.
+            llm = ScriptedLLM(["[[leaving-908]]"])
+            done, screen = await ask(llm, "Why did you leave 908 Engineering?")
+            assert done["response"] == screen == BANK[1]["answer"] and done["bank_ids"] == ["leaving-908"]
+
+            # 2. The same entry for a later, different question: refused, and never put on screen.
+            written = "We chose to build our own system, because the company had needs no product covered."
+            llm = ScriptedLLM(["[[leaving-908]]", written])
+            done, screen = await ask(llm, "Tell me about a decision you made with the product team.")
+            assert done["response"] == screen == written and done["bank_ids"] == []
+            assert len(llm.calls) == 2 and "<repeat_check>" in llm.calls[1][1]["content"]
+            assert "leaving-908 (already given" in llm.calls[0][1]["content"]
+            assert "[[leaving-908]]" not in llm.calls[0][1]["content"].split("<bank_candidates>")[1].split("</bank_candidates>")[0]
+
+            # 3. Two entries that say the same thing twice: the repeated sentence is dropped, no second call.
+            import actions
+            once = bank[0]["answer"] + "\n\n" + bank[4]["answer"].split("\n\n")[1]
+            llm = ScriptedLLM(["[[about-yourself]]\n[[team-size]]"])
+            done, screen = await ask(llm, "Tell me about yourself, and how many direct reports have you had?")
+            assert done["response"] == screen == once and done["bank_ids"] == ["about-yourself", "team-size"]
+            assert len(llm.calls) == 1
+            storage.connection.execute("DELETE FROM actions WHERE bank_ids LIKE '%team-size%'")
+
+            # Still too long for this interview: the model shortens it. A reply that is not made of
+            # my own words, or is longer than the entries, is refused.
+            actions.MERGE_MAX_WORDS_DEFAULT = 30
+            llm = ScriptedLLM(["[[about-yourself]]\n[[team-size]]", (once + " ") * 3])
+            done, screen = await ask(llm, "Tell me about yourself, and how many direct reports have you had?")
+            assert done["response"] == once and screen.endswith(once)
+            assert [event["type"] for event in events].count("action.reset") == 1
+            storage.connection.execute("DELETE FROM actions WHERE bank_ids LIKE '%team-size%'")
+
+            merged = ("I have fifteen years in software. I managed fifteen direct reports at one company "
+                      "for about a year and a half, and later a smaller team of four people.")
+            llm = ScriptedLLM(["[[about-yourself]]\n[[team-size]]", merged])
+            done, screen = await ask(llm, "Tell me about yourself, and how many direct reports have you had?")
+            assert done["response"] == screen == merged and done["bank_ids"] == ["about-yourself", "team-size"]
+            assert llm.calls[1][0]["content"] == prompt_builder.MERGE_SYSTEM
+            assert storage.session_bank_ids("s1") == ["leaving-908", "about-yourself", "team-size"]
+            actions.MERGE_MAX_WORDS_DEFAULT = 170
+
+            # The model writes an answer of its own for a question that has an entry: the picker's
+            # entry takes its place, and the written text never reaches the screen.
+            own_words = "I would be free to start quite soon, after a short notice period of two weeks or so."
+            llm = ScriptedLLM([own_words], pick="salary-expectations")
+            done, screen = await ask(llm, "What salary do you have in mind for this role?")
+            assert done["response"] == screen == BANK[2]["answer"] and done["bank_ids"] == ["salary-expectations"]
+            assert "<said>\nWhat salary do you have in mind" in llm.pick_calls[0][1]["content"]
+            assert "about-yourself: Tell me a little bit about yourself. / Please introduce yourself briefly." in llm.pick_calls[0][0]["content"]
+            assert "<closed>\nleaving-908 about-yourself team-size\n</closed>" in llm.pick_calls[0][1]["content"]
+            # An entry that was already given is never picked, and neither is an unknown id.
+            llm = ScriptedLLM([own_words], pick="leaving-908\nno-such-entry")
+            done, screen = await ask(llm, "Why did you leave, and when could you join?")
+            assert done["response"] == screen == own_words and done["bank_ids"] == []
+            # "No question yet" is the answer model's call: the picker is not asked.
+            llm = ScriptedLLM(["(No question yet. Keep listening.)"], pick="start-date")
+            done, screen = await ask(llm, "We care a lot about start dates here.")
+            assert done["response"].startswith("(No question") and done["bank_ids"] == []
+            # A picker that is too slow does not hold the answer back for long.
+            import actions as actions_module
+            actions_module.PICK_WAIT_SECONDS = 0.05
+            llm = ScriptedLLM([own_words], pick="start-date", pick_delay=1.0)
+            done, screen = await ask(llm, "When would you be able to join us?")
+            assert done["response"] == screen == own_words and done["bank_ids"] == []
+            actions_module.PICK_WAIT_SECONDS = 1.2
+
+            # 4. An entry opened while the interviewer is still talking stays open for the rest of that speech.
+            service = ActionService(storage, ScriptedLLM([]), emit)
+            await service.show_bank_answer("s1", {"action_id": "by-hand", "entry_id": "start-date", "text": "when could you"})
+            llm = ScriptedLLM(["[[start-date]]"])
+            done, screen = await ask(llm, "And when could you start with us, if we go ahead?")
+            assert done["bank_ids"] == ["start-date"] and len(llm.calls) == 1
+
+            # 5. Asking again for the same question: the entry given for it is not locked.
+            llm = ScriptedLLM(["[[about-yourself]]"])
+            events.clear()
+            service = ActionService(storage, llm, emit)
+            await service.request("s1", {"action_id": "again", "action_type": "answer_last_n",
+                                         "text": "Tell me about yourself, and how many direct reports have you had?"})
+            await next(iter(service.running.values()))
+            done = [event for event in events if event["type"] == "action.completed"][-1]
+            assert done["bank_ids"] == ["about-yourself"] and len(llm.calls) == 1
+            storage.connection.close()
+
+    asyncio.run(run())
 
 
 def test_server_flow() -> None:

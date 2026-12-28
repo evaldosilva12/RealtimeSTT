@@ -13,14 +13,38 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from answer_bank import AnswerIndex, MarkerStream, expand_markers, pick_options, shared_words
+from answer_bank import (
+    AnswerIndex,
+    MARKER,
+    MarkerStream,
+    expand_markers,
+    needs_merge,
+    without_repeated,
+    only_markers,
+    pick_options,
+    shared_words,
+)
 from config import settings
 from llm_service import LLMRequestError, LLMService
-from prompt_builder import CommentTagStream, build_system, build_user, prepared_answers_text, split_comment
+from prompt_builder import (
+    MERGE_MAX_WORDS,
+    MERGE_MAX_WORDS_DEFAULT,
+    CommentTagStream,
+    build_merge_messages,
+    build_pick_messages,
+    build_system,
+    build_user,
+    prepared_answers_text,
+    split_comment,
+)
 from storage import Storage
 
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
+
+# Own logger with its own level: RealtimeSTT forces the root logger to WARNING.
+logger = logging.getLogger("interview_copilot.actions")
+logger.setLevel(logging.INFO)
 
 
 ACTION_LABELS = {
@@ -67,6 +91,17 @@ BANK_CANDIDATES = 5  # full texts of the nearest entries sent with each answer r
 RETOLD_MIN_SEARCH_SCORE = 0.8
 RETOLD_MIN_SHARED_WORDS = 0.6
 RETOLD_MIN_WORDS = 30
+# A merged answer is kept only when it is made of the words of the entries and is not longer than them.
+MERGE_MIN_SHARED_WORDS = 0.85
+MERGE_MIN_WORDS = 25
+# To tell where a speech started from the time it ended (the same estimate as in overlay.js).
+# How long a written answer is kept off the screen for the entry picker (it usually answers before
+# the first word of the answer arrives). After that the written answer is shown and stays.
+PICK_WAIT_SECONDS = 1.2
+PICK_MAX_ENTRIES = 3
+PICK_ACTIONS = {"answer_as_me", "answer_last_n"}
+SPEECH_WORDS_PER_SECOND = 2.5
+SPEECH_START_MARGIN_SECONDS = 2.0
 BANK_VARIANTS_BATCH = 30
 BANK_VARIANTS_PER_ENTRY = 5
 WARM_INTERVAL_SECONDS = 240
@@ -91,6 +126,7 @@ class ActionService:
         self._last_warm: dict[str, float] = {}
         self._background: set[asyncio.Task[Any]] = set()
         self._bank_index: tuple[tuple[Any, ...], AnswerIndex] | None = None
+        self.now: Callable[[], float] = time.time  # replay_session.py sets the recorded time here
 
     async def request(self, session_id: str, payload: dict[str, Any]) -> None:
         action_type = payload.get("action_type", "answer_as_me")
@@ -284,13 +320,41 @@ class ActionService:
             return
         self._last_warm[key] = time.time()
         try:
-            await self.llm.warm_openai(
+            bank_entries = self.storage.answer_bank(profile["id"])
+            warm = [self.llm.warm_openai(
                 [{"role": "system", "content": system_text}, {"role": "user", "content": "Reply with one word: ok"}],
                 model,
-            )
+            )]
+            if bank_entries:
+                warm.append(self.llm.warm_openai(build_pick_messages(bank_entries, "Hello.", []), model))
+            await asyncio.gather(*warm)
         except Exception as exc:
             self._last_warm.pop(key, None)
             logging.warning("Cache warm-up failed: %s", exc)
+
+    async def _pick_entries(self, said: str, closed: list[str]) -> list[str]:
+        """Ids of the entries that answer `said`, chosen by a small request of its own. [] when
+        there is none, and when the request fails: the answer request then stands alone."""
+        index = self.bank_index()
+
+        async def nothing(_: str) -> None:
+            return None
+
+        try:
+            reply = await self.llm.complete_openai_chat(
+                build_pick_messages(index.entries, said, closed),
+                nothing,
+                model=settings.openai_text_model,
+                max_tokens=60,
+            )
+        except Exception as exc:  # noqa: BLE001 - never fatal: the answer request is still running
+            logger.warning("answer bank: the entry picker failed (%s)", exc)
+            return []
+        picked: list[str] = []
+        for word in re.findall(r"[A-Za-z0-9][A-Za-z0-9_.-]*", reply):
+            if word in index.by_id and word not in closed and word not in picked:
+                picked.append(word)
+        return picked[:PICK_MAX_ENTRIES]
 
     def _ensure_live(self, action_id: str) -> None:
         """Cancelling the task does not stop the worker thread, so the next delta stops it here."""
@@ -352,25 +416,105 @@ class ActionService:
             # With an answer bank, the model may write [[entry-id]] in place of an answer:
             # the marker is replaced by the stored text before anything reaches the screen.
             bank = self.bank_index().by_id if context_inspector.get("answer_bank", {}).get("entries") else {}
-            markers = MarkerStream(bank)
+            # Entries already given for an earlier question. Their marker is not accepted again
+            # (see below), and their text is kept off the screen while the reply is streamed.
+            locked = set(context_inspector.get("answer_bank", {}).get("locked", [])) if bank else set()
+            markers = MarkerStream({key: ({**entry, "answer": ""} if key in locked else entry) for key, entry in bank.items()})
             tag = CommentTagStream()
+            # A reply that is nothing but markers is held back until it is complete (a few tokens):
+            # only then is it known whether the entries are shown as written, merged or refused.
+            holding = bool(bank)
+            held = ""
+            shown_chars = 0
+            # The entry picker runs next to the answer request. It is asked only when the answer
+            # model starts to write an answer of its own: an entry that fits wins over that text.
+            pick_task: asyncio.Task[list[str]] | None = None
+            if (
+                bank
+                and self.llm.openai_enabled
+                and action_type in PICK_ACTIONS
+                and not payload.get("continuation")
+            ):
+                pick_task = asyncio.create_task(
+                    self._pick_entries(
+                        context_inspector["question_detection"]["target"],
+                        list(context_inspector["answer_bank"]["used"]),
+                    )
+                )
+            picked: list[str] = []  # entries that replace the written answer
+            picked_shown = False
 
-            async def on_delta(delta: str) -> None:
-                nonlocal first_delta_seen
-                self._ensure_live(action_id)
-                first_delta_seen = True
-                shown = markers.feed(delta) if bank else delta
+            def entries_text(entry_ids: list[str]) -> str:
+                return "\n\n".join(bank[entry_id]["answer"] for entry_id in entry_ids)
+
+            def merge_limit() -> int:
+                profile = self.storage.get_active_interview_profile() or {}
+                return MERGE_MAX_WORDS.get(str(profile.get("interview_type") or ""), MERGE_MAX_WORDS_DEFAULT)
+
+            async def ask_picker() -> bool:
+                """Called once, when the answer model starts to write. True: entries take its place."""
+                nonlocal picked, picked_shown
+                if pick_task is None or picked:
+                    return bool(picked)
+                try:
+                    found = await asyncio.wait_for(asyncio.shield(pick_task), PICK_WAIT_SECONDS)
+                except (asyncio.TimeoutError, asyncio.CancelledError):
+                    return False
+                if not found:
+                    return False
+                picked = found
+                logger.info("answer bank: the picker chose %s in place of a written answer", ", ".join(picked))
+                answers = [bank[entry_id]["answer"] for entry_id in picked]
+                if not needs_merge(answers, merge_limit()):
+                    picked_shown = True  # shown now; a merge waits for the end of the answer request
+                    await show(entries_text(picked))
+                return True
+
+            async def show(text: str) -> None:
+                nonlocal shown_chars
                 was_decided = tag.decided
-                shown = tag.feed(shown) if shown else ""
+                text = tag.feed(text) if text else ""
                 if tag.is_comment and not was_decided:
                     await self.emit({"type": "action.kind", "action_id": action_id, "kind": "comment"})
-                if shown:
-                    await self.emit({"type": "action.delta", "action_id": action_id, "delta": shown})
+                if text:
+                    shown_chars += len(text)
+                    await self.emit({"type": "action.delta", "action_id": action_id, "delta": text})
+
+            async def on_delta(delta: str) -> None:
+                nonlocal first_delta_seen, holding, held
+                self._ensure_live(action_id)
+                first_delta_seen = True
+                if not bank:
+                    await show(delta)
+                    return
+                if picked:
+                    return  # entries took the place of this text
+                text = markers.feed(delta)
+                if holding:
+                    held += text
+                    if only_markers(markers.raw):
+                        return
+                    # The model writes. A reply in brackets ("no question yet", a comment) and a
+                    # reply that has a marker in it are the model's call; a written answer is not.
+                    written = not markers.raw.lstrip().startswith("(") and not MARKER.search(markers.raw)
+                    if written and await ask_picker():
+                        return
+                    holding = False
+                    text, held = held, ""
+                await show(text)
 
             def on_retry() -> None:
-                nonlocal tag
+                nonlocal tag, holding, held, shown_chars
                 markers.raw = markers.shown = ""
                 tag = CommentTagStream()
+                holding = bool(bank)
+                held = ""
+                shown_chars = 0
+
+            async def clear_screen() -> None:
+                if shown_chars:
+                    await self.emit({"type": "action.reset", "action_id": action_id})
+                on_retry()
 
             model = settings.openai_improve_model if action_type == "improve_answer" else settings.openai_text_model
             notice_task = asyncio.create_task(
@@ -389,7 +533,60 @@ class ActionService:
                 )
             finally:
                 notice_task.cancel()
+                if pick_task is not None:
+                    pick_task.cancel()
             response, bank_ids = result["text"], result["bank_ids"]
+            if picked:
+                response, bank_ids = entries_text(picked), list(picked)
+                holding = not picked_shown  # not on screen yet: merged or shown below
+
+            # Repetition lock: the model pointed at an entry I already gave for an earlier question.
+            # Ask once more for an answer written for this question; that entry cannot be used again.
+            repeated = [entry_id for entry_id in bank_ids if entry_id in locked]
+            if repeated:
+                logger.info("answer bank: refused %s (already given); asking again", ", ".join(repeated))
+                await clear_screen()
+                open_bank = {key: entry for key, entry in bank.items() if key not in locked}
+                markers = MarkerStream(open_bank)
+                retry_messages, _, _ = self._build_messages(
+                    session_id, action_type, source_text, source_label, payload, response_mode, repeated_ids=repeated
+                )
+                try:
+                    result = await self._stream_with_fallback(
+                        action_id,
+                        retry_messages,
+                        on_delta,
+                        action_type=action_type,
+                        primary_model=model,
+                        response_mode=response_mode,
+                        on_retry=on_retry,
+                        bank=open_bank,
+                    )
+                    response, bank_ids = result["text"], result["bank_ids"]
+                except RuntimeError as exc:
+                    # Better the same answer again than no answer.
+                    logger.warning("answer bank: the second request failed (%s); showing the entry again", exc)
+                    await clear_screen()
+                    held = response
+
+            if holding:
+                # Nothing but markers, and nothing on screen yet.
+                entries = [bank[entry_id] for entry_id in bank_ids if entry_id in bank]
+                max_words = merge_limit()
+                merged = ""
+                answers = [entry["answer"] for entry in entries]
+                if needs_merge(answers, max_words):
+                    # Each fact once. That alone may be enough; the model is asked only to shorten.
+                    response = without_repeated(answers)
+                    if len(response.split()) > max_words:
+                        merged = await self._merge_entries(action_id, source_text, entries, max_words, model, show)
+                if merged:
+                    response = merged
+                else:
+                    if shown_chars:
+                        await clear_screen()  # a merge that was refused after part of it was shown
+                    await show(response)
+                holding = False
             response, is_comment = split_comment(response)
             if bank and not bank_ids and not is_comment and action_type in ("answer_as_me", "answer_last_n") and not payload.get("continuation"):
                 retold = self._retold_entry(session_id, source_text, response)
@@ -425,6 +622,46 @@ class ActionService:
         except Exception as exc:
             self.storage.complete_action(action_id, "", status="error")
             await self.emit({"type": "action.error", "action_id": action_id, "message": str(exc)})
+
+    async def _merge_entries(
+        self,
+        action_id: str,
+        question: str,
+        entries: list[dict[str, Any]],
+        max_words: int,
+        model: str,
+        show: Callable[[str], Awaitable[None]],
+    ) -> str:
+        """One answer made of the entries given together: each fact once, within the word limit.
+        Returns "" when the merge failed or is not made of my own words; the caller then shows
+        the entries as written."""
+        together = "\n\n".join(entry["answer"] for entry in entries)
+        try:
+            result = await self._stream_with_fallback(
+                action_id,
+                build_merge_messages(question, entries, max_words),
+                show,
+                action_type="merge_entries",
+                primary_model=model,
+                response_mode="normal",
+                temperature=0.2,
+            )
+        except RuntimeError as exc:
+            logger.warning("answer bank: merge failed (%s); showing the entries as written", exc)
+            return ""
+        merged = result["text"].strip()
+        words = len(merged.split())
+        if (
+            words < MERGE_MIN_WORDS
+            or words > len(together.split())
+            or shared_words(merged, together) < MERGE_MIN_SHARED_WORDS
+        ):
+            logger.warning("answer bank: merge refused (%s words); showing the entries as written", words)
+            return ""
+        logger.info(
+            "answer bank: merged %s: %s -> %s words", ", ".join(entry["id"] for entry in entries), len(together.split()), words
+        )
+        return merged
 
     def _resolve_source_text(self, session_id: str, payload: dict[str, Any]) -> str:
         explicit_text = str(payload.get("text") or "").strip()
@@ -471,9 +708,11 @@ class ActionService:
         response_mode: str,
         on_retry: Callable[[], None] | None = None,
         bank: dict[str, dict[str, Any]] | None = None,
+        temperature: float | None = None,
     ) -> dict[str, Any]:
         max_tokens = QUICK_RESPONSE_MAX_TOKENS if response_mode == "quick" else DEFAULT_RESPONSE_MAX_TOKENS
-        temperature = 0.45 if response_mode == "quick" else 0.6
+        if temperature is None:
+            temperature = 0.45 if response_mode == "quick" else 0.6
         failures: list[dict[str, str]] = []
         chain = self._planned_model_chain(primary_model)
 
@@ -682,6 +921,7 @@ class ActionService:
         source_label: str,
         payload: dict[str, Any],
         response_mode: str,
+        repeated_ids: list[str] | None = None,
     ) -> tuple[list[dict[str, str]], dict[str, str], dict[str, Any]]:
         profile = self.storage.get_active_interview_profile() or self.storage.ensure_default_interview_profile()
         quick = response_mode == "quick"
@@ -698,6 +938,15 @@ class ActionService:
             index = self.bank_index()
             bank_candidates = [index.by_id[entry_id] for entry_id in index.nearest(source_text, BANK_CANDIDATES)]
         bank_used = self.storage.session_bank_ids(session_id) if bank_entries else []
+        # Locked: given for an earlier question. An entry given for this same stretch of speech
+        # stays open: asking again for the same question may show the same text again.
+        same_question = {entry_id for item in later_answers for entry_id in item.get("bank_ids", [])}
+        # Also open: an entry I opened while the interviewer was still saying this same speech
+        # (the request for the whole speech then comes a few seconds later, with that entry on screen).
+        for action in self.storage.session_completed_actions(session_id):
+            if action["created_at"] >= log_info["speech_started_at"]:
+                same_question.update(str(action.get("bank_ids") or "").split())
+        bank_locked = [entry_id for entry_id in bank_used if entry_id not in same_question]
 
         system_text = build_system(profile, bank_entries)
         user_text = build_user(
@@ -717,6 +966,8 @@ class ActionService:
             bool(bank_entries),
             continuation=bool(payload.get("continuation")),
             allow_comment=not payload.get("auto"),
+            bank_locked=set(bank_locked),
+            repeated_ids=repeated_ids,
         )
         messages = [
             {"role": "system", "content": system_text},
@@ -761,6 +1012,7 @@ class ActionService:
                 "entries": len(bank_entries),
                 "candidates": [entry["id"] for entry in bank_candidates],
                 "used": bank_used,
+                "locked": bank_locked,
             },
             "models": {
                 "primary": primary_model,
@@ -837,13 +1089,24 @@ class ActionService:
                 answers_used += 1
             elif action_type != "improve_answer":
                 # Requested after the selected speech: an earlier answer to this same selection.
-                later_answers.append({"question": clean(action["source_text"]), "answer": response})
+                later_answers.append(
+                    {
+                        "question": clean(action["source_text"]),
+                        "answer": response,
+                        "bank_ids": str(action.get("bank_ids") or "").split(),
+                    }
+                )
         later_answers = later_answers[-LATER_ANSWERS_LIMIT:]
         answers_used += len(later_answers)
 
         entries.sort(key=lambda entry: entry[0])
         lines, omitted_chars = self._trim_log([text for _, text in entries])
+        # When the selected speech started: a stored speech has the time it ended, and a speech
+        # that is still being said ends now.
+        spoken = clean(rows[cut_index]["text"]) if cut_index < len(rows) else clean(source_text)
+        ended_at = cut_time if cut_index < len(rows) else self.now()
         info = {
+            "speech_started_at": ended_at - len(spoken.split()) / SPEECH_WORDS_PER_SECOND - SPEECH_START_MARGIN_SECONDS,
             "interviewer_lines": sum(1 for line in lines if line.startswith("Interviewer: ")),
             "answers_used": answers_used,
             "answers_total": len(answers),
