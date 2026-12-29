@@ -1,0 +1,85 @@
+[
+  {
+    "id": "erp-client",
+    "title": "Who the ERP Was For",
+    "category": "ERP Project",
+    "question": "What kind of company was the ERP for?",
+    "variants": [
+      "Was the ERP for the construction industry?",
+      "Who was the client for the custom ERP?",
+      "What industry was that ERP built for?"
+    ],
+    "answer": "It was for an equipment rental company, not a construction company.\n\nThey have more than 100 employees, with operations in Canada and the United States.\n\nThey rent a lot of equipment, and they needed help to manage all of that inventory.\n\nBefore the ERP, they were using paper and a lot of spreadsheets."
+  },
+  {
+    "id": "erp-modules",
+    "title": "What the ERP Covered",
+    "category": "ERP Project",
+    "question": "What did the ERP cover?",
+    "variants": [
+      "Was it a full ERP, everything from financials to equipment management?",
+      "Which departments used the ERP?",
+      "What modules did the ERP have?"
+    ],
+    "answer": "It had modules for orders, equipment, safety, finance, and logistics.\n\nWe started with one module, just for equipment.\n\nThen we expanded it to the other departments, one at a time."
+  },
+  {
+    "id": "erp-my-role",
+    "title": "My Role in the ERP",
+    "category": "ERP Project",
+    "question": "What was your role specifically in building the ERP?",
+    "variants": [
+      "Were you writing the code, managing the project, or talking with the customer?",
+      "Where did you sit in that development work?",
+      "Did you build the ERP yourself?"
+    ],
+    "answer": "I had two roles on that project: project manager and senior developer.\n\nI started the conversations with the client to understand their challenges.\n\nThey were using paper and spreadsheets, so I had to turn that into a clear process that a system could support.\n\nThen I shared that with my team and led the development.\n\nI was also writing code myself. I like to stay hands-on."
+  },
+  {
+    "id": "team-at-908",
+    "title": "My Team at 908",
+    "category": "Career Background",
+    "question": "Were you the only one building this, or did you work in a team?",
+    "variants": [
+      "Did you have a team at 908 Engineering?",
+      "How big was your team at 908?",
+      "Did you build everything by yourself?"
+    ],
+    "answer": "It was a team, not only me.\n\nI started the department by myself, and then I built a small team.\n\nI had three developers working with me, and later we also brought in freelancers for some of the work.\n\nI led the department and the technical decisions."
+  },
+  {
+    "id": "what-to-build-first",
+    "title": "Deciding What to Build First",
+    "category": "Product Decisions",
+    "question": "Tell me about a time you helped decide what should or should not be built.",
+    "variants": [
+      "Can you give an example of working with the business to prioritize what to build?",
+      "Tell me about a time you had to say no to a feature, or not yet.",
+      "How have you decided the scope of a product with the business?"
+    ],
+    "answer": "One example is the custom ERP at 908 Engineering.\n\nThe client wanted one system for five departments: orders, equipment, safety, finance, and logistics.\n\nWe did not try to build all of that at once.\n\nI sat down with the business owners and managers, and we agreed to start with one module, just for equipment. That was where they had the most manual work, with paper and spreadsheets.\n\nThe other departments came after that, one at a time.\n\nIt meant saying \"not yet\" to some people. But each department got something that worked, and we learned from one before we built the next."
+  },
+  {
+    "id": "ai-skeptic-story",
+    "title": "Someone Who Did Not Want to Use AI",
+    "category": "AI Adoption",
+    "question": "Tell me about a time someone was resistant to using AI.",
+    "variants": [
+      "Have you worked with someone who did not want to use AI tools?",
+      "Can you give an example of helping a skeptical person adopt AI?",
+      "How did you get a non-technical person to start using AI?"
+    ],
+    "answer": "At 908, there was a project manager who did not want to use AI.\n\nI did not ask him to go and figure it out by himself.\n\nI sat down with him and asked which of his tasks took the most time, and which ones were repetitive.\n\nThen I went back to my desk and tested how AI could help with those exact tasks.\n\nI came back with real examples from his own work.\n\nThat changed his mind. When people see a simple example from their own day, they understand how AI can help them."
+  },
+  {
+    "id": "why-red-deer",
+    "title": "Why Red Deer",
+    "category": "Personal",
+    "question": "What brought you to Red Deer?",
+    "variants": [
+      "How did you end up in Red Deer?",
+      "Why did you choose Red Deer?"
+    ],
+    "answer": "We came directly from Brazil, and to be honest, I did not know anything about Red Deer.\n\nWe were looking at Edmonton first. Then we found the college in Red Deer, and it was more affordable, so we chose it.\n\nNow we love the city. It is small, but not too small, and we really enjoy living here."
+  }
+]

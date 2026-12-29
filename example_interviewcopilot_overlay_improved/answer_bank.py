@@ -439,6 +439,25 @@ def shared_words(text: str, answer: str) -> float:
     return len(mine & words(answer)) / len(mine) if mine else 0.0
 
 
+# Negative contractions that turn the sentence around when they are read aloud a little wrong:
+# "wouldn't" comes out as "want", "can't" as "can", "won't" as "want", "weren't" as "were".
+# "don't", "isn't", "didn't" and the like are easy to say and stay as written.
+_RISKY_NEGATIVES = {
+    "wouldn't": "would not", "couldn't": "could not", "shouldn't": "should not",
+    "can't": "cannot", "won't": "will not", "weren't": "were not", "mustn't": "must not",
+}
+_RISKY_NEGATIVE = re.compile(r"\b(" + "|".join(word[:-3] for word in _RISKY_NEGATIVES) + r")n['’]t\b", re.IGNORECASE)
+
+
+def plain_negatives(text: str) -> str:
+    """Write the risky negative contractions in full ("I wouldn't" -> "I would not")."""
+    def full(match: re.Match[str]) -> str:
+        words = _RISKY_NEGATIVES[match.group(0).lower().replace("’", "'")]
+        return words.capitalize() if match.group(0)[0].isupper() else words
+
+    return _RISKY_NEGATIVE.sub(full, text)
+
+
 def _sentences(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()]
 

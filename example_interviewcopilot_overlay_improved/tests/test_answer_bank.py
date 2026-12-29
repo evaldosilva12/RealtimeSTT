@@ -229,6 +229,14 @@ def test_prompt() -> None:
     assert "bank_c" not in prompt_builder.build_user("answer_last_n", "x", [], [])
 
 
+def test_plain_negatives() -> None:
+    text = "I wouldn't call myself a specialist. Can’t say more, but I don't mind. We won't, they weren't."
+    assert ab.plain_negatives(text) == (
+        "I would not call myself a specialist. Cannot say more, but I don't mind. We will not, they were not."
+    )
+    assert ab.plain_negatives("I want to, and it isn't hard.") == "I want to, and it isn't hard."
+
+
 def test_merge_helpers() -> None:
     first = "I've led teams for five years.\n\nAt Chroma Garden, I managed 15 direct reports for a year and a half."
     second = "At Chroma Garden, I had 15 direct reports.\n\nThe two environments were quite different."

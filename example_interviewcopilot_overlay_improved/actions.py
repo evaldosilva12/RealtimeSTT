@@ -22,6 +22,7 @@ from answer_bank import (
     without_repeated,
     only_markers,
     pick_options,
+    plain_negatives,
     shared_words,
 )
 from config import settings
@@ -153,7 +154,10 @@ class ActionService:
             for entry in entries
         )
         if self._bank_index is None or self._bank_index[0] != key:
-            self._bank_index = (key, AnswerIndex(entries))
+            # What I read on screen has the risky negative contractions written in full.
+            # The stored entries stay as I wrote them.
+            shown = [{**entry, "answer": plain_negatives(entry["answer"])} for entry in entries]
+            self._bank_index = (key, AnswerIndex(shown))
         return self._bank_index[1]
 
     def bank_options(self, session_id: str, text: str) -> list[dict[str, Any]]:
