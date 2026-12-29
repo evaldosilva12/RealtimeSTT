@@ -55,6 +55,7 @@ button:hover {
 
 .overlay-shell {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 10px;
     height: 100vh;
@@ -255,6 +256,7 @@ button:hover {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
     min-height: 0;
 }
 
@@ -483,4 +485,124 @@ button:hover {
         grid-column: 2;
         grid-row: 1;
     }
+}
+
+/* My questions for the interviewer (js/my_questions.js): a short list under the answer.
+   The first row is the question to ask now; the answer area shows it in full. */
+.my-questions {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-height: 42%;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent-strong);
+    border-radius: 8px;
+    background: var(--panel);
+    padding: 4px 8px 6px;
+    -webkit-app-region: no-drag;
+}
+
+.my-questions[hidden] {
+    display: none;
+}
+
+.my-questions::-webkit-scrollbar {
+    display: none;
+}
+
+.myq-head {
+    position: sticky; /* stays while the list scrolls */
+    top: -4px;
+    z-index: 1;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.myq-list {
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.myq-item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+    border-top: 1px solid rgba(147, 160, 178, 0.12);
+}
+
+.my-questions button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.myq-close {
+    font-size: 11px;
+    padding: 0 4px;
+}
+
+.myq-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding: 2px 0;
+    color: var(--text);
+    font-size: 13px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.myq-item.is-current .myq-text {
+    color: var(--accent-strong);
+    font-weight: 600;
+}
+
+.myq-item.is-current::before {
+    content: "\25B6";
+    flex: 0 0 auto;
+    color: var(--accent-strong);
+    font-size: 9px;
+}
+
+.myq-item.is-answered .myq-text,
+.myq-item.is-skipped .myq-text {
+    color: var(--muted);
+    text-decoration: line-through;
+    opacity: 0.7;
+}
+
+.myq-item.is-skipped .myq-text {
+    font-style: italic;
+}
+
+.myq-tools {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+}
+
+.myq-tools button {
+    width: 22px;
+    height: 20px;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.my-questions button:hover {
+    color: var(--text);
+    background: var(--panel-soft);
 }

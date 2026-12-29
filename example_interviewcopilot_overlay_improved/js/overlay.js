@@ -7,6 +7,7 @@ import {
     syncAnswerMark,
 } from "./answer.js";
 import { createBankSlots } from "./bank_slots.js";
+import { createMyQuestions } from "./my_questions.js";
 import { connectSocket, sendJson } from "./socket.js";
 import {
     buildMergeRequest,
@@ -160,6 +161,7 @@ const ACTION_PREFIX = {
     improve_answer: "Improved",
     give_example: "Example",
     push_back: "Concern",
+    my_question: "Ask",
 };
 
 function pickQuestion(text) {
@@ -687,6 +689,15 @@ function markBankUsed(ids) {
     renderBankOptions();
 }
 
+// ---- My questions for the interviewer, one at a time (js/my_questions.js).
+// A change made by hand can put another question on screen, like an answer asked for by hand.
+const myQuestions = createMyQuestions(document.getElementById("myQuestions"), (type, id, extra = {}) => {
+    cancelAuto();
+    clearReady();
+    dropMore();
+    sendJson({ type, id, action_id: crypto.randomUUID(), ...extra });
+});
+
 function requestMergeLatestWithPrevious() {
     // The two newest speeches: the last piece of the earlier one joins the first piece of the latest.
     const speeches = finalSpeeches();
@@ -751,6 +762,13 @@ function handleEvent(event) {
 
     if (event.type === "bank.suggestions") {
         handleBankSuggestions(event);
+        return;
+    }
+
+    if (event.type === "myq.state") {
+        myQuestions.update(event);
+        resetFont();
+        fitResponse(); // the list takes room from the answer
         return;
     }
 

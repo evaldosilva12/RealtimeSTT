@@ -88,6 +88,11 @@ async def handle_json(message: dict[str, Any]) -> None:
             await action_service.show_bank_answer(session_id, message)
         return
 
+    if message_type.startswith("myq."):
+        if action_service is not None:
+            await action_service.question_command(session_id, message)
+        return
+
     if message_type == "profile.select":
         profile = storage.set_active_interview_profile(str(message.get("profile_id") or ""))
         if not profile:
@@ -502,6 +507,9 @@ async def websocket_handler(websocket, path=None) -> None:
             ensure_ascii=True,
         )
     )
+    plan = action_service.question_plans.get(session_id) if action_service else None
+    if plan:
+        await websocket.send(json.dumps(plan.snapshot(), ensure_ascii=True))  # a window opened late
     try:
         async for message in websocket:
             try:

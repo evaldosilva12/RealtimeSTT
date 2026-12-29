@@ -25,6 +25,7 @@ from answer_bank import (
     plain_negatives,
     shared_words,
 )
+import my_questions as mq
 from config import settings
 from llm_service import LLMRequestError, LLMService
 from prompt_builder import (
@@ -62,6 +63,7 @@ ACTION_LABELS = {
     "objection_response": "Concern response",
     "screenshot_code_help": "Screenshot code help",
     "bank_answer": "Prepared answer",
+    "my_question": "My question",
 }
 
 # The whole interview is sent with every request. A one hour interview is about 50,000 characters
@@ -78,7 +80,7 @@ SUMMARY_ROUND_NAMES = {
 }
 ANSWERED_START_MIN_CHARS = 15  # letters; shorter pieces are not treated as a question of their own
 ANSWER_LABEL = "Me (suggested answer)"
-QUESTION_ACTIONS = {"ask_question", "clarify"}
+QUESTION_ACTIONS = {"ask_question", "clarify", "my_question"}
 QUESTION_ACTIONS_LABEL = "Me (suggested question to ask)"
 # Private notes and screenshot help are not something I said in the interview.
 NOT_SPOKEN_ACTIONS = {"summarize_context", "screenshot_code_help"}
@@ -128,6 +130,9 @@ class ActionService:
         self._background: set[asyncio.Task[Any]] = set()
         self._bank_index: tuple[tuple[Any, ...], AnswerIndex] | None = None
         self.now: Callable[[], float] = time.time  # replay_session.py sets the recorded time here
+        # My questions for the interviewer, one plan per session (my_questions.py).
+        self.question_plans: dict[str, mq.QuestionPlan] = {}
+        self._question_drafts: dict[str, dict[str, Any]] = {}  # written ahead, not opened yet
 
     async def request(self, session_id: str, payload: dict[str, Any]) -> None:
         action_type = payload.get("action_type", "answer_as_me")
@@ -233,10 +238,166 @@ class ActionService:
                 "bank_title": entry["title"],
             }
         )
-        self.storage.complete_action(action_id, entry["answer"], bank_ids=[entry["id"]])
+        # A list of my questions is asked one at a time: the screen gets the first one.
+        response = await self._open_questions(session_id, entry) or entry["answer"]
+        self.storage.complete_action(action_id, response, bank_ids=[entry["id"]])
         await self.emit(
-            {"type": "action.completed", "action_id": action_id, "response": entry["answer"], "bank_ids": [entry["id"]]}
+            {"type": "action.completed", "action_id": action_id, "response": response, "bank_ids": [entry["id"]]}
         )
+
+    # ---- My questions for the interviewer (my_questions.py)
+
+    async def emit_question_plan(self, session_id: str) -> None:
+        plan = self.question_plans.get(session_id)
+        await self.emit(plan.snapshot() if plan else {"type": "myq.state", "active": False, "current": "", "items": []})
+
+    async def _open_questions(self, session_id: str, entry: dict[str, Any]) -> str:
+        """Start the plan when `entry` is a list of my questions. Returns what to show now
+        ("" when the entry is an ordinary answer)."""
+        intro, questions = mq.split_questions(entry["answer"])
+        if not questions:
+            return ""
+        plan = self.question_plans.get(session_id)
+        if plan and plan.active:
+            plan.add(questions)  # a second list joins the first
+            current = plan.item(plan.current)
+            text = current["text"] if current else ""
+        else:
+            plan = self.question_plans[session_id] = mq.QuestionPlan(intro, questions, self.now())
+            text = plan.first_text()
+        await self.emit_question_plan(session_id)
+        return text
+
+    def _said_since(self, session_id: str, since: float, source_text: str) -> str:
+        rows = [row for row in self.storage.session_utterances(session_id) if row["created_at"] > since]
+        said = " ".join(re.sub(r"\s+", " ", str(row["text"])).strip() for row in rows).strip()
+        source_text = re.sub(r"\s+", " ", source_text).strip()
+        if source_text and source_text[-40:] not in said:
+            said = f"{said} {source_text}".strip()  # speech that is still being said
+        return said
+
+    async def _questions_turn(
+        self, session_id: str, action_id: str, action_type: str, source_text: str, payload: dict[str, Any], draft: bool
+    ) -> bool:
+        """While I am asking my questions, an answer request means: the interviewer answered, what
+        do I say next. False when this request is not that (no plan, or the interviewer asked me
+        something): the caller then writes an ordinary answer."""
+        plan = self.question_plans.get(session_id)
+        if (
+            not plan
+            or not plan.active
+            or action_type not in PICK_ACTIONS
+            or payload.get("continuation")
+            or not self.llm.openai_enabled
+        ):
+            return False
+        said = self._said_since(session_id, plan.since, source_text)
+
+        async def nothing(_: str) -> None:
+            return None
+
+        try:
+            reply = await self.llm.complete_openai_chat(
+                mq.build_messages(plan, said), nothing, model=settings.openai_text_model, max_tokens=200
+            )
+        except Exception as exc:  # noqa: BLE001 - the ordinary answer path still works
+            logger.warning("my questions: the request failed (%s)", exc)
+            return False
+        result = mq.parse_reply(reply, plan)
+        if result is None:
+            return False
+        if result["asks_me"]:
+            # My answer to their question goes on screen; what they said is not looked at again.
+            if draft:
+                self._question_drafts[action_id] = result
+            else:
+                plan.note(result, self.now())
+                await self.emit_question_plan(session_id)
+            return False
+        if mq.echoes(result["reaction"], said):
+            logger.info("my questions: reaction was a recap, replaced (%s)", result["reaction"])
+            result["reaction"] = mq.plain_reaction(plan)
+        self._ensure_live(action_id)
+        if not (result["reaction"] or result["answered"] or result["closing"] or plan.waiting_to_show()):
+            # Nothing to react to yet (the invitation to ask, a filler): the question on screen stays.
+            response = "(No question yet. Keep listening.)"
+        elif draft:
+            response = plan.preview(result)
+            self._question_drafts[action_id] = result
+        else:
+            response = plan.apply(result, self.now())
+            await self.emit_question_plan(session_id)
+        logger.info("my questions: answered=%s closing=%s", result["answered"], result["closing"])
+        await self.emit({"type": "action.delta", "action_id": action_id, "delta": response})
+        self.storage.complete_action(action_id, response, status="draft" if draft else "completed")
+        await self.emit(
+            {
+                "type": "action.completed",
+                "action_id": action_id,
+                "response": response,
+                "bank_ids": [],
+                "bank_titles": [],
+                "draft": draft,
+                "kind": "my_question",
+            }
+        )
+        return True
+
+    async def _show_question(self, session_id: str, item: dict[str, str], action_id: str = "") -> None:
+        """Put one of my questions on screen as the thing to say now. Recorded like any answer."""
+        action_id = action_id or str(uuid.uuid4())
+        self.storage.create_action(action_id, session_id, "my_question", "My questions")
+        await self.emit(
+            {
+                "type": "action.requested",
+                "action_id": action_id,
+                "action_type": "my_question",
+                "source_text": "My questions",
+                "source_label": "my questions",
+                "context_debug": {"system": "(my questions: no model call)", "user": item["text"]},
+                "context_inspector": {
+                    "source_label": "my questions",
+                    "profile_name": "",
+                    "question_detection": {"target": item["text"], "confidence": "manual", "method": "my_questions", "reason": "A question I chose to ask now."},
+                    "blocks": {},
+                    "prompt_chars": {"system": 0, "user": 0, "total": 0},
+                    "context_priority": ["My own question, shown as written"],
+                },
+                "label": ACTION_LABELS["my_question"],
+                "response_mode": "normal",
+                "auto": False,
+            }
+        )
+        self.storage.complete_action(action_id, item["text"])
+        await self.emit(
+            {"type": "action.completed", "action_id": action_id, "response": item["text"], "bank_ids": [], "kind": "my_question"}
+        )
+
+    async def question_command(self, session_id: str, message: dict[str, Any]) -> None:
+        """Changes I make to the plan by hand: myq.skip, myq.restore, myq.done, myq.move, myq.pick, myq.close."""
+        plan = self.question_plans.get(session_id)
+        if not plan:
+            return
+        kind = str(message.get("type") or "")
+        item_id = str(message.get("id") or "")
+        before = plan.current
+        shown: dict[str, str] | None = None
+        if kind == "myq.close":
+            plan.active = False
+        elif kind == "myq.pick":
+            shown = plan.pick(item_id)
+            plan.since = self.now()  # what was said before is not an answer to this one
+        elif kind == "myq.move":
+            plan.move(item_id, int(message.get("steps") or 0))
+        elif kind in ("myq.skip", "myq.restore", "myq.done"):
+            plan.set_status(item_id, {"myq.skip": mq.SKIPPED, "myq.restore": mq.OPEN, "myq.done": mq.ANSWERED}[kind])
+        if plan.active and not shown and plan.current != before:
+            shown = plan.item(plan.current)  # the one on screen was taken out or moved: show the next
+        if shown:
+            plan.shown = shown["id"]
+        await self.emit_question_plan(session_id)
+        if shown:
+            await self._show_question(session_id, shown, str(message.get("action_id") or ""))
 
     async def accept_draft(self, session_id: str, payload: dict[str, Any]) -> None:
         """I opened a draft: it becomes an answer of the interview, for every window."""
@@ -244,6 +405,16 @@ class ActionService:
         row = self.storage.accept_action(action_id, session_id)
         if not row:
             return
+        plan = self.question_plans.get(session_id)
+        result = self._question_drafts.pop(action_id, None)
+        if result and plan and plan.active:
+            (plan.note if result["asks_me"] else plan.apply)(result, self.now())
+            await self.emit_question_plan(session_id)
+        else:
+            by_id = self.bank_index().by_id
+            for entry_id in row["bank_ids"].split():
+                if entry_id in by_id:
+                    await self._open_questions(session_id, by_id[entry_id])
         await self.emit(
             {
                 "type": "action.accepted",
@@ -415,6 +586,9 @@ class ActionService:
                     "answered_up_to": None if draft else payload.get("answered_up_to"),
                 }
             )
+
+            if await self._questions_turn(session_id, action_id, action_type, source_text, payload, draft):
+                return
 
             first_delta_seen = False
             # With an answer bank, the model may write [[entry-id]] in place of an answer:
@@ -599,6 +773,14 @@ class ActionService:
                     response, bank_ids = retold["answer"], [retold["id"]]
             if result["provider"] == "openai":
                 self._last_warm[self._warm_key(result["model"], messages[0]["content"])] = time.time()
+            if len(bank_ids) == 1 and bank_ids[0] in bank and not is_comment:
+                # A list of my questions is asked one at a time. A draft only shows how it starts:
+                # the plan begins when I open it (accept_draft).
+                intro, questions = mq.split_questions(bank[bank_ids[0]]["answer"])
+                if questions and draft:
+                    response = "\n\n".join(part for part in (intro, questions[0]) if part)
+                elif questions:
+                    response = await self._open_questions(session_id, bank[bank_ids[0]]) or response
             self.storage.complete_action(
                 action_id, response, status="draft" if draft else "completed", bank_ids=bank_ids
             )

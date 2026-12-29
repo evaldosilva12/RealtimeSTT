@@ -1,0 +1,14 @@
+[
+  {"text": "Okay, great. That is everything I wanted to ask you today. Before we finish, do you have any questions for me?",
+   "then": ["answer"]},
+  {"text": "Sure. You would manage two development teams, about twelve developers in total, mostly full stack. They work in two week sprints. And they already use GitHub Copilot every day, mostly for code review and for writing tests.",
+   "then": ["answer", "skip:balance between people management", "restore:balance between people management", "down:most important priorities"]},
+  {"text": "It is about seventy percent people management and thirty percent technical leadership. You would not write production code every day. By the way, when would you be able to start?",
+   "then": ["answer"]},
+  {"text": "Perfect, that works for us.",
+   "then": ["answer"]},
+  {"text": "In the first six months, the main priority is to get to know the teams and the product. After that, we want to release more often and reduce the number of bugs in production.",
+   "then": ["answer"]},
+  {"text": "The next step is a technical interview with our director of engineering, probably next week. I think we are out of time now, thank you so much.",
+   "then": ["answer"]}
+]

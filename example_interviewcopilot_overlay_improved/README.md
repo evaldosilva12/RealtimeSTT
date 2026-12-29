@@ -324,3 +324,11 @@ actual answering model, and estimated prompt tokens in `Context used`.
 This folder was intentionally copied with local runtime files such as `.env`,
 SQLite data, logs and caches. The `.gitignore` keeps those files out of Git
 unless explicitly changed later.
+
+## My questions for the interviewer
+
+A prepared answer that is a list of questions (two or more lines that end with a question mark, for example the answer to "Do you have any questions for us?") is asked one question at a time. When it is opened, the answer area shows only the first question, and a list under it shows the plan. After the interviewer answers, Answer (or the ready button of Auto) gives one short sentence that picks up what they said, then the next question. Questions that the interviewer already answered in passing are struck out and not asked. If the interviewer asks me something in the middle, the answer is written as usual and the plan goes on afterwards.
+
+The plan is mine to change at any time, in the list: click a question to ask it now, the arrows move it up or down, the check marks it as already answered, the cross takes it out ("do not ask"), and the round arrow puts it back. "Done" closes the list. The code is in `my_questions.py` (plan and prompt), `actions.py` (`_questions_turn`, `question_command`) and `js/my_questions.js` (the list).
+
+Checks: `python tests/test_my_questions.py` (no model calls) and `python tests/audio_my_questions.py tests/my_questions_scenario.json tmp/myq_audio` (spoken scenario through the real recognizer and model, on a copy of the database; `--typed` skips the recognizer).
