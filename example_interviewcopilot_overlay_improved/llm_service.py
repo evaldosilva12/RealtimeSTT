@@ -5,10 +5,10 @@ import http.client
 import json
 import logging
 import re
+import threading
 import time
-import urllib.error
-import urllib.request
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from config import settings
@@ -28,11 +28,128 @@ class LLMRequestError(RuntimeError):
         self.rate_limited = rate_limited
 
 
+class OpenAIConnections:
+    """HTTPS connections to OpenAI that stay open between requests.
+
+    Opening one costs a TCP and a TLS handshake before the request can even be sent. A connection
+    that finished its request is kept here and the next request goes out on it at once. An answer
+    and the entry picker run at the same time, so more than one is kept.
+
+    The server closes a connection that sat idle for too long without telling us: the next request
+    on it then fails before any reply arrives. That request is sent again on a new connection, and
+    connections that have been idle longer than MAX_IDLE_SECONDS are not used at all.
+    """
+
+    HOST = "api.openai.com"
+    PATH = "/v1/chat/completions"
+    MAX_KEPT = 4
+    MAX_IDLE_SECONDS = 240.0
+
+    def __init__(self) -> None:
+        self._idle: list[tuple[http.client.HTTPSConnection, float]] = []
+        self._lock = threading.Lock()
+        self.opened = 0  # connections made, for the log and the tests
+        self.reused = 0  # requests that went out on a kept connection
+
+    def _connect(self, timeout: float) -> http.client.HTTPSConnection:
+        connection = http.client.HTTPSConnection(self.HOST, timeout=timeout)
+        connection.connect()
+        self.opened += 1
+        return connection
+
+    def _take(self) -> http.client.HTTPSConnection | None:
+        now = time.monotonic()
+        with self._lock:
+            while self._idle:
+                connection, since = self._idle.pop()  # the one used last is the least likely to be closed
+                if now - since <= self.MAX_IDLE_SECONDS:
+                    return connection
+                connection.close()
+        return None
+
+    def _keep(self, connection: http.client.HTTPSConnection) -> None:
+        with self._lock:
+            self._idle.append((connection, time.monotonic()))
+            extra = self._idle[: -self.MAX_KEPT]
+            del self._idle[: -self.MAX_KEPT]
+        for old, _ in extra:
+            old.close()
+
+    def idle(self) -> int:
+        with self._lock:
+            return len(self._idle)
+
+    def prepare(self, count: int = 2, timeout: float = 10.0) -> None:
+        """Have `count` connections open and waiting, so the next requests skip the handshake.
+        Called every minute by the server: the ones that waited for half of the allowed time are
+        replaced, so a request never finds only old connections."""
+        now = time.monotonic()
+        with self._lock:
+            old = [item for item in self._idle if now - item[1] > self.MAX_IDLE_SECONDS / 2]
+            self._idle = [item for item in self._idle if item not in old]
+        for connection, _ in old:
+            connection.close()
+        for _ in range(max(0, count - self.idle())):
+            try:
+                self._keep(self._connect(timeout))
+            except OSError as exc:
+                logger.debug("could not open a connection to OpenAI ahead of time (%s)", exc)
+                return
+
+    def close(self) -> None:
+        with self._lock:
+            idle, self._idle = self._idle, []
+        for connection, _ in idle:
+            connection.close()
+
+    @contextmanager
+    def post(self, payload: bytes, timeout: float) -> Iterator[http.client.HTTPResponse]:
+        """Send one request and give its response. The connection is kept when the response was
+        read to the end; after an error it is closed."""
+        headers = {
+            "Authorization": f"Bearer {settings.openai_api_key}",
+            "Content-Type": "application/json",
+            "Connection": "keep-alive",
+        }
+        connection = self._take()
+        kept = connection is not None
+        while True:
+            try:
+                if connection is None:
+                    connection = self._connect(timeout)
+                elif connection.sock is not None:
+                    connection.sock.settimeout(timeout)
+                connection.request("POST", self.PATH, body=payload, headers=headers)
+                response = connection.getresponse()
+                break
+            except (OSError, http.client.HTTPException) as exc:
+                if connection is not None:
+                    connection.close()
+                # A kept connection that the server had closed: nothing was answered, send again.
+                if not kept or isinstance(exc, TimeoutError):
+                    raise
+                logger.debug("kept OpenAI connection was closed (%s); opening a new one", exc)
+                connection, kept = None, False
+        if kept:
+            self.reused += 1
+        try:
+            yield response
+            response.read()  # what is left after the last event, so the connection is free again
+        except BaseException:
+            connection.close()
+            raise
+        if response.will_close:
+            connection.close()
+        else:
+            self._keep(connection)
+
+
 class LLMService:
     def __init__(self) -> None:
         self.enabled = bool(settings.groq_api_key)
         self.secondary_enabled = bool(settings.groq_api_key_2)
         self.openai_enabled = bool(settings.openai_api_key)
+        self.openai_connections = OpenAIConnections()
         self._client = None
         self._secondary_client = None
         if self.enabled:
@@ -200,24 +317,17 @@ class LLMService:
     ) -> str:
         payload_data = self._openai_payload(messages, model, temperature, max_tokens)
         payload = json.dumps(payload_data).encode("utf-8")
-        request = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {settings.openai_api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
         started = time.perf_counter()
         try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                body = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
-            raise LLMRequestError(f"OpenAI request failed: {self._extract_error_message(detail)}") from exc
-        except urllib.error.URLError as exc:
-            raise LLMRequestError(f"OpenAI request failed: {exc.reason}") from exc
+            with self.openai_connections.post(payload, 120) as response:
+                text = response.read().decode("utf-8", errors="replace")
+        except TimeoutError as exc:
+            raise LLMRequestError("OpenAI request timed out.") from exc
+        except (OSError, http.client.HTTPException) as exc:
+            raise LLMRequestError(f"OpenAI request failed: {exc}") from exc
+        if response.status >= 400:
+            raise LLMRequestError(f"OpenAI request failed: {self._extract_error_message(text)}")
+        body = json.loads(text)
 
         self._log_openai_usage(model, started, None, body.get("usage") or {})
         return str(body["choices"][0]["message"]["content"]).strip()
@@ -249,9 +359,7 @@ class LLMService:
             return self._stream_openai_once(messages, model, temperature, max_tokens, emit)
         except (LLMRequestError, OSError, http.client.HTTPException) as exc:
             cause = exc.__cause__ if isinstance(exc, LLMRequestError) else exc
-            dropped = isinstance(cause, (OSError, http.client.HTTPException)) and not isinstance(
-                cause, (urllib.error.HTTPError, TimeoutError)
-            )
+            dropped = isinstance(cause, (OSError, http.client.HTTPException)) and not isinstance(cause, TimeoutError)
             if started_text or not dropped:
                 if isinstance(exc, LLMRequestError):
                     raise
@@ -274,22 +382,16 @@ class LLMService:
         payload_data["stream"] = True
         payload_data["stream_options"] = {"include_usage": True}
         payload = json.dumps(payload_data).encode("utf-8")
-        request = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {settings.openai_api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
         chunks: list[str] = []
         started = time.perf_counter()
         first_delta_at: float | None = None
         usage: dict[str, Any] = {}
         finish_reason = ""
         try:
-            with urllib.request.urlopen(request, timeout=settings.llm_request_timeout_seconds) as response:
+            with self.openai_connections.post(payload, settings.llm_request_timeout_seconds) as response:
+                if response.status >= 400:
+                    detail = response.read().decode("utf-8", errors="replace")
+                    raise LLMRequestError(f"OpenAI request failed: {self._extract_error_message(detail)}")
                 for raw_line in response:
                     line = raw_line.decode("utf-8", errors="replace").strip()
                     if not line or not line.startswith("data:"):
@@ -317,11 +419,6 @@ class LLMService:
                         text = str(delta)
                         chunks.append(text)
                         emit_delta(text)
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
-            raise LLMRequestError(f"OpenAI request failed: {self._extract_error_message(detail)}") from exc
-        except urllib.error.URLError as exc:
-            raise LLMRequestError(f"OpenAI request failed: {exc.reason}") from exc
         except TimeoutError as exc:
             raise LLMRequestError("OpenAI request timed out.") from exc
 

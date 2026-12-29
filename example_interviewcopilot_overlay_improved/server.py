@@ -291,7 +291,14 @@ async def delete_transcript(message: dict[str, Any]) -> None:
     )
 
 
+def ready_connections() -> None:
+    """Open connections to OpenAI ahead of time: the next answer skips the handshake."""
+    if llm_service.openai_enabled:
+        run_in_background(asyncio.to_thread(llm_service.openai_connections.prepare))
+
+
 def warm_cache() -> None:
+    ready_connections()
     if action_service is not None:
         action_service.warm_in_background()
         run_in_background(asyncio.to_thread(action_service.bank_index))
@@ -455,6 +462,7 @@ async def keep_cache_warm() -> None:
         await asyncio.sleep(60)
         if clients and action_service is not None:
             await action_service.warm_cache()
+            ready_connections()
 
 
 async def report_recording() -> None:
