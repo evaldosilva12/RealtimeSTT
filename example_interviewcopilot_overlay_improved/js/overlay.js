@@ -6,6 +6,7 @@ import {
     sendAction,
     syncAnswerMark,
 } from "./answer.js";
+import { createAutoDraft } from "./auto_draft.js";
 import { createBankSlots } from "./bank_slots.js";
 import { createMyQuestions } from "./my_questions.js";
 import { connectSocket, sendJson } from "./socket.js";
@@ -256,11 +257,25 @@ function requestLastN(count, actionType = "answer_last_n", options = {}) {
 }
 
 // ---- Auto draft: once the interviewer has stopped talking, the model is asked whether a question
-// is waiting and writes the answer. Partial and final transcript events keep pushing the timer back,
-// so it only fires after a quiet moment. A "no question yet" reply changes nothing on screen.
+// is waiting and writes the answer. A "no question yet" reply changes nothing on screen.
 // The answer is offered as a button (Auto: button) or put on screen when it is ready (Auto: show).
-const AUTO_SETTLE_MS = 1400;
-const auto = { timer: null, actionId: null, buffer: "", label: "", question: "", again: false, upTo: 0, draftedUpTo: 0 };
+// When to ask and when to drop a draft is decided in js/auto_draft.js.
+const auto = createAutoDraft({
+    mode: () => prefs.autoMode,
+    busy: () => activeResponse.classList.contains("running"),
+    pendingUpTo: () => {
+        const pending = utterancesSinceLastAnswer(6).filter((item) => !isFiller(item.text));
+        return pending.length ? pending[pending.length - 1].created_at : 0;
+    },
+    request: (draft) => requestAnswer({ onlyNew: true, auto: true, draft }),
+    // Give the speech back to the next request.
+    cancelRequest: (actionId) => {
+        releaseAnswerMark(actionId);
+        sendJson({ type: "action.cancel", action_id: actionId });
+    },
+    isFiller: (text) => isFiller(text),
+    changed: () => renderAutoToggle(),
+});
 
 function autoOn() {
     return prefs.autoMode !== "off";
@@ -272,62 +287,8 @@ function renderAutoToggle() {
     autoToggle.classList.toggle("is-busy", Boolean(auto.actionId));
 }
 
-function scheduleAuto() {
-    if (!autoOn()) {
-        return;
-    }
-    clearTimeout(auto.timer);
-    auto.timer = setTimeout(runAuto, AUTO_SETTLE_MS);
-}
-
-function runAuto() {
-    auto.timer = null;
-    if (!autoOn()) {
-        return;
-    }
-    if (auto.actionId || activeResponse.classList.contains("running")) {
-        auto.again = true;
-        return;
-    }
-    // A short "yep" or "okay" after the speech the model already looked at is nothing new to ask about.
-    const pending = utterancesSinceLastAnswer(6).filter((item) => !isFiller(item.text));
-    const upTo = pending.length ? pending[pending.length - 1].created_at : 0;
-    if (upTo <= auto.draftedUpTo) {
-        return; // nothing new since the model last looked
-    }
-    const actionId = requestAnswer({ onlyNew: true, auto: true, draft: prefs.autoMode === "button" });
-    if (!actionId) {
-        return;
-    }
-    auto.actionId = actionId;
-    auto.upTo = upTo;
-    auto.buffer = "";
-    auto.label = "";
-    auto.question = "";
-    renderAutoToggle();
-}
-
-function finishAuto() {
-    auto.actionId = null;
-    renderAutoToggle();
-    if (auto.again) {
-        auto.again = false;
-        scheduleAuto();
-    }
-}
-
-// Any manual request wins: give the speech back to it and drop the draft that was in flight.
-function cancelAuto() {
-    clearTimeout(auto.timer);
-    auto.timer = null;
-    auto.again = false;
-    if (auto.actionId) {
-        releaseAnswerMark(auto.actionId);
-        sendJson({ type: "action.cancel", action_id: auto.actionId });
-        auto.actionId = null;
-        renderAutoToggle();
-    }
-}
+const scheduleAuto = () => auto.schedule();
+const cancelAuto = () => auto.cancel();
 
 // ---- Ready answer (Auto: button). The model decided that a question was asked and wrote the
 // answer ahead. It waits as a button at the right of the prepared answers and never replaces what
@@ -438,7 +399,6 @@ function handleAutoEvent(event) {
     } else if (event.type === "action.completed") {
         const text = (event.response || auto.buffer || "").trim();
         answerFinished(event.action_id, text);
-        auto.draftedUpTo = Math.max(auto.draftedUpTo, auto.upTo);
         if (text && !isNoQuestion(text) && event.kind !== "comment") {
             // As for a manual answer: say when the text is my own, from the answer bank.
             const title = event.bank_titles?.[0];
@@ -462,10 +422,10 @@ function handleAutoEvent(event) {
                 showHistoryEntry(0);
             }
         }
-        finishAuto();
+        auto.finish(true);
     } else if (event.type === "action.cancelled" || event.type === "action.error") {
         answerFinished(event.action_id, "", true);
-        finishAuto();
+        auto.finish();
     }
 }
 
@@ -578,10 +538,8 @@ function handleMoreEvent(event) {
 function toggleAuto() {
     prefs.autoMode = AUTO_MODES[(AUTO_MODES.indexOf(prefs.autoMode) + 1) % AUTO_MODES.length];
     savePrefs();
-    cancelAuto();
     clearReady();
-    auto.draftedUpTo = 0;
-    scheduleAuto();
+    auto.restart();
     renderAutoToggle();
 }
 
@@ -748,7 +706,7 @@ function handleEvent(event) {
     if (event.type === "transcript.partial") {
         renderPartial(event);
         dropStaleReady(event.text);
-        scheduleAuto();
+        auto.onLive(event.text);
         return;
     }
 
@@ -756,7 +714,7 @@ function handleEvent(event) {
         renderFinal(event);
         checkLiveAnswer(event);
         dropStaleReady();
-        scheduleAuto();
+        auto.onFinal();
         return;
     }
 
@@ -1130,10 +1088,7 @@ function handleActionEvent(event) {
 }
 
 function resumeAutoIfWaiting() {
-    if (auto.again && !auto.actionId) {
-        auto.again = false;
-        scheduleAuto();
-    }
+    auto.resume();
 }
 
 function splitFinalText(text) {

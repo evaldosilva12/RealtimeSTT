@@ -57,8 +57,12 @@ both sides in spoken order. Use headphones: without them my microphone also reco
 - `Ctrl+Shift+9`: show the previous answer (the last 5 are kept; press again to go further back).
 - `Alt+Shift+1` to `Alt+Shift+4`: open the prepared answer offered in that position (see Answer bank).
 
-Auto draft (remembered): when the interviewer has been quiet for about 1.4 s,
-the overlay asks for an answer by itself. The model decides if a question was
+Auto draft (remembered): when the interviewer stops, the overlay asks for an
+answer by itself. In `button` mode it asks as soon as the recognizer closes the
+speech, and cancels that draft if the interviewer goes on (a "yep" or "okay"
+does not count); the next closed speech asks again for all that was said. In
+`show` mode, which writes on the screen by itself, it first waits for about
+1.4 s of quiet. The model decides if a question was
 asked; if not, nothing changes on screen and that speech is kept for the next
 draft. Any manual action (Ask, Clarify, a card click, a prepared answer)
 cancels the draft in progress. Only the overlay drafts, so the control window
